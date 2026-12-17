@@ -51,6 +51,22 @@ function getDefaultConfig() {
       showLabels: true,
       showModeBadge: true,
     },
+    visibility: {
+      topbar: true,
+      title: true,
+      categories: true,
+      cardGlass: true,
+      iconFrame: true,
+      icon: true,
+      name: true,
+      desc: true,
+    },
+    layout: {
+      desktopCols: 6,
+      desktopRows: 0,
+      mobileCols: 3,
+      mobileRows: 0,
+    },
     apps: [
       {
         id: 'app-unraid',

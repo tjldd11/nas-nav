@@ -2,6 +2,8 @@
   --target-size: 24px;
   --bg-blur: 0px;
   --bg-overlay: 0.35;
+  --desktop-cols: 6;
+  --mobile-cols: 3;
   --glass-bg: rgba(20, 24, 34, 0.56);
   --glass-bg-hover: rgba(30, 36, 52, 0.74);
   --glass-border: rgba(255, 255, 255, 0.14);
@@ -335,10 +337,14 @@ body {
 /* App Grid */
 .app-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  grid-template-columns: repeat(var(--desktop-cols, 6), minmax(0, 1fr));
   grid-auto-rows: 118px;
   grid-auto-flow: dense;
   gap: 14px;
+}
+
+.app-grid.grid-desktop-auto {
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
 }
 
 /* App Card */
@@ -790,6 +796,148 @@ dialog::backdrop {
   gap: 0.5rem;
 }
 
+/* Visibility Toggles */
+.hide-topbar .topbar {
+  display: none;
+}
+
+.hide-title .brand {
+  display: none;
+}
+
+.hide-title .topbar-controls {
+  justify-content: space-between;
+}
+
+.hide-categories .category-bar {
+  display: none;
+}
+
+.hide-card-glass .app-card {
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.hide-card-glass .app-card:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+}
+
+.hide-icon-frame .app-icon-wrap {
+  background: transparent;
+  border-color: transparent;
+}
+
+.hide-icon-frame .app-icon-wrap img {
+  inline-size: 92%;
+  block-size: 92%;
+}
+
+.hide-icon-frame .app-icon-wrap svg {
+  inline-size: 80%;
+  block-size: 80%;
+}
+
+.hide-icon .app-icon-wrap {
+  display: none;
+}
+
+.hide-name .app-title {
+  display: none;
+}
+
+.hide-desc .app-desc,
+.hide-desc .net-badge {
+  display: none;
+}
+
+/* Pagination Bar */
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-block-start: 0.25rem;
+}
+
+.btn-sm {
+  padding: 0.32rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+.page-indicator {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  min-inline-size: 48px;
+  text-align: center;
+}
+
+/* Floating Mini Controls (when topbar is hidden) */
+.floating-controls {
+  position: fixed;
+  inset-block-end: max(1rem, env(safe-area-inset-bottom, 0px));
+  inset-inline-end: max(1rem, env(safe-area-inset-right, 0px));
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  z-index: 40;
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}
+
+.floating-controls:hover,
+.floating-controls:focus-within {
+  opacity: 1;
+}
+
+.floating-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 36px;
+  block-size: 36px;
+  padding: 0 0.7rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background: rgba(15, 20, 32, 0.72);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+}
+
+.floating-btn svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* Settings Sections & Toggle Grid */
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.section-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 0.75rem;
+}
+
 /* Toast */
 .toast {
   position: fixed;
@@ -830,18 +978,19 @@ dialog::backdrop {
     flex: 1 1 100%;
   }
 
-  .app-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .app-grid,
+  .app-grid.grid-desktop-auto {
+    grid-template-columns: repeat(var(--mobile-cols, 3), minmax(0, 1fr));
     grid-auto-rows: 102px;
     gap: 10px;
   }
 
   .app-card.tile-2x1 {
-    grid-column: span 2;
+    grid-column: span min(2, var(--mobile-cols, 3));
   }
 
   .app-card.tile-2x2 {
-    grid-column: span 2;
+    grid-column: span min(2, var(--mobile-cols, 3));
     grid-row: span 2;
   }
 

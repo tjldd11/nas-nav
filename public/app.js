@@ -6,6 +6,7 @@
     modePref: localStorage.getItem(MODE_STORAGE_KEY) || 'auto',
     activeCategory: '全部',
     searchQuery: '',
+    currentPage: 1,
     isEditing: false,
     uploadedIconUrl: '',
     uploadedBgUrl: '',
@@ -14,6 +15,7 @@
   };
 
   const els = {
+    appShell: document.querySelector('.app-shell'),
     bgLayer: document.getElementById('bgLayer'),
     bgOverlay: document.getElementById('bgOverlay'),
     siteTitle: document.getElementById('siteTitle'),
@@ -26,6 +28,13 @@
     openSettingsBtn: document.getElementById('openSettingsBtn'),
     categoryBar: document.getElementById('categoryBar'),
     appGrid: document.getElementById('appGrid'),
+    paginationBar: document.getElementById('paginationBar'),
+    prevPageBtn: document.getElementById('prevPageBtn'),
+    nextPageBtn: document.getElementById('nextPageBtn'),
+    pageIndicator: document.getElementById('pageIndicator'),
+    floatingControls: document.getElementById('floatingControls'),
+    floatingModeBtn: document.getElementById('floatingModeBtn'),
+    floatingSettingsBtn: document.getElementById('floatingSettingsBtn'),
     toast: document.getElementById('toast'),
 
     // App Dialog
@@ -73,7 +82,18 @@
     bgBlurVal: document.getElementById('bgBlurVal'),
     settingBgOverlay: document.getElementById('settingBgOverlay'),
     bgOverlayVal: document.getElementById('bgOverlayVal'),
-    settingShowLabels: document.getElementById('settingShowLabels'),
+    settingShowTopbar: document.getElementById('settingShowTopbar'),
+    settingShowTitle: document.getElementById('settingShowTitle'),
+    settingShowCategories: document.getElementById('settingShowCategories'),
+    settingShowCardGlass: document.getElementById('settingShowCardGlass'),
+    settingShowIconFrame: document.getElementById('settingShowIconFrame'),
+    settingShowIcon: document.getElementById('settingShowIcon'),
+    settingShowName: document.getElementById('settingShowName'),
+    settingShowDesc: document.getElementById('settingShowDesc'),
+    settingDesktopCols: document.getElementById('settingDesktopCols'),
+    settingDesktopRows: document.getElementById('settingDesktopRows'),
+    settingMobileCols: document.getElementById('settingMobileCols'),
+    settingMobileRows: document.getElementById('settingMobileRows'),
     exportConfigBtn: document.getElementById('exportConfigBtn'),
     importConfigFile: document.getElementById('importConfigFile'),
   };
@@ -205,6 +225,107 @@
       .join('');
   }
 
+  function getVisibility(cfg = state.config) {
+    const v = cfg?.visibility || {};
+    const legacyShowLabels = cfg?.grid?.showLabels !== false;
+    return {
+      topbar: v.topbar !== false,
+      title: v.title !== false,
+      categories: v.categories !== false,
+      cardGlass: v.cardGlass !== false,
+      iconFrame: v.iconFrame !== false,
+      icon: v.icon !== false,
+      name: v.name !== false,
+      desc: v.desc !== undefined ? v.desc !== false : legacyShowLabels,
+    };
+  }
+
+  function getLayout(cfg = state.config) {
+    const l = cfg?.layout || {};
+    return {
+      desktopCols: Number.isFinite(Number(l.desktopCols)) ? Number(l.desktopCols) : 6,
+      desktopRows: Number.isFinite(Number(l.desktopRows)) ? Number(l.desktopRows) : 0,
+      mobileCols: Number.isFinite(Number(l.mobileCols)) && Number(l.mobileCols) > 0 ? Number(l.mobileCols) : 3,
+      mobileRows: Number.isFinite(Number(l.mobileRows)) ? Number(l.mobileRows) : 0,
+    };
+  }
+
+  function applyVisibilityAndLayout() {
+    const vis = getVisibility();
+    const layout = getLayout();
+
+    els.appShell.classList.toggle('hide-topbar', !vis.topbar);
+    els.appShell.classList.toggle('hide-title', !vis.title);
+    els.appShell.classList.toggle('hide-categories', !vis.categories);
+    els.appShell.classList.toggle('hide-card-glass', !vis.cardGlass);
+    els.appShell.classList.toggle('hide-icon-frame', !vis.iconFrame);
+    els.appShell.classList.toggle('hide-icon', !vis.icon);
+    els.appShell.classList.toggle('hide-name', !vis.name);
+    els.appShell.classList.toggle('hide-desc', !vis.desc);
+
+    els.floatingControls.hidden = vis.topbar;
+    if (!vis.topbar) {
+      const eff = getEffectiveMode();
+      els.floatingModeBtn.textContent = eff === 'lan' ? '内网' : '公网';
+    }
+
+    if (layout.desktopCols === 0) {
+      els.appGrid.classList.add('grid-desktop-auto');
+    } else {
+      els.appGrid.classList.remove('grid-desktop-auto');
+      document.documentElement.style.setProperty('--desktop-cols', String(layout.desktopCols));
+    }
+    document.documentElement.style.setProperty('--mobile-cols', String(layout.mobileCols));
+  }
+
+  function paginateApps(apps) {
+    const isMobile = window.matchMedia('(max-width: 640px)').matches;
+    const layout = getLayout();
+    const cols = isMobile ? layout.mobileCols : (layout.desktopCols || 6);
+    const rows = isMobile ? layout.mobileRows : layout.desktopRows;
+
+    if (!rows || rows <= 0) {
+      els.paginationBar.hidden = true;
+      return apps;
+    }
+
+    const capacity = Math.max(1, cols * rows);
+    const pages = [];
+    let current = [];
+    let used = 0;
+
+    for (const app of apps) {
+      const size = app.tileSize || '1x1';
+      const spanCols = Math.min(size === '2x1' || size === '2x2' ? 2 : 1, cols);
+      const spanRows = size === '2x2' ? 2 : 1;
+      const weight = spanCols * spanRows;
+
+      if (current.length > 0 && used + weight > capacity) {
+        pages.push(current);
+        current = [];
+        used = 0;
+      }
+      current.push(app);
+      used += weight;
+    }
+    if (current.length > 0) pages.push(current);
+
+    const totalPages = Math.max(1, pages.length);
+    if (state.currentPage > totalPages) state.currentPage = totalPages;
+    if (state.currentPage < 1) state.currentPage = 1;
+
+    if (totalPages <= 1) {
+      els.paginationBar.hidden = true;
+    } else {
+      els.paginationBar.hidden = false;
+      els.pageIndicator.textContent = `${state.currentPage} / ${totalPages}`;
+      els.prevPageBtn.disabled = state.currentPage <= 1;
+      els.nextPageBtn.disabled = state.currentPage >= totalPages;
+    }
+
+    return pages[state.currentPage - 1] || [];
+  }
+
   function renderGrid() {
     const config = state.config;
     if (!config) return;
@@ -215,6 +336,7 @@
     els.siteSubtitle.hidden = !config.subtitle;
 
     applyBackground(config.background);
+    applyVisibilityAndLayout();
     renderModeButtons();
     renderCategories();
 
@@ -223,7 +345,7 @@
     els.editModeLabel.textContent = state.isEditing ? '完成' : '编辑';
 
     const q = state.searchQuery.trim().toLowerCase();
-    const showLabels = config.grid?.showLabels !== false;
+    const showDesc = getVisibility(config).desc;
 
     const filtered = (config.apps || []).filter((app) => {
       if (state.activeCategory !== '全部' && (app.category || '').trim() !== state.activeCategory) {
@@ -238,6 +360,7 @@
     });
 
     if (filtered.length === 0) {
+      els.paginationBar.hidden = true;
       els.appGrid.innerHTML = `
         <div class="empty-state">
           <p>没有找到匹配的应用，点击右上角 <strong>+ 添加</strong> 创建一个吧。</p>
@@ -246,14 +369,16 @@
       return;
     }
 
-    els.appGrid.innerHTML = filtered
+    const visibleApps = paginateApps(filtered);
+
+    els.appGrid.innerHTML = visibleApps
       .map((app) => {
         const { url, badge } = resolveAppLink(app);
         const tileClass = `tile-${app.tileSize || '1x1'}`;
         const iconClass = `icon-${app.iconSize || 'md'}`;
         const accent = escapeHtml(app.color || '#3b82f6');
-        const descHtml = showLabels && app.desc ? `<span class="app-desc">${escapeHtml(app.desc)}</span>` : '';
-        const badgeHtml = badge ? `<span class="net-badge">${escapeHtml(badge)}</span>` : '';
+        const descHtml = showDesc && app.desc ? `<span class="app-desc">${escapeHtml(app.desc)}</span>` : '';
+        const badgeHtml = showDesc && badge ? `<span class="net-badge">${escapeHtml(badge)}</span>` : '';
 
         return `
           <article class="app-card ${tileClass} ${iconClass}" data-id="${escapeHtml(app.id)}" style="--tile-accent: ${accent}">
@@ -448,7 +573,21 @@
     els.bgBlurVal.textContent = `${blur}px`;
     els.settingBgOverlay.value = String(overlayPct);
     els.bgOverlayVal.textContent = `${overlayPct}%`;
-    els.settingShowLabels.checked = cfg.grid?.showLabels !== false;
+    const vis = getVisibility(cfg);
+    els.settingShowTopbar.checked = vis.topbar;
+    els.settingShowTitle.checked = vis.title;
+    els.settingShowCategories.checked = vis.categories;
+    els.settingShowCardGlass.checked = vis.cardGlass;
+    els.settingShowIconFrame.checked = vis.iconFrame;
+    els.settingShowIcon.checked = vis.icon;
+    els.settingShowName.checked = vis.name;
+    els.settingShowDesc.checked = vis.desc;
+
+    const layout = getLayout(cfg);
+    els.settingDesktopCols.value = String(layout.desktopCols);
+    els.settingDesktopRows.value = String(layout.desktopRows);
+    els.settingMobileCols.value = String(layout.mobileCols);
+    els.settingMobileRows.value = String(layout.mobileRows);
 
     updateBgSourceVisibility();
     els.settingsDialog.showModal();
@@ -523,6 +662,31 @@
 
     els.addAppBtn.addEventListener('click', () => openAppDialog(null));
     els.openSettingsBtn.addEventListener('click', openSettingsDialog);
+    els.floatingSettingsBtn.addEventListener('click', openSettingsDialog);
+    els.floatingModeBtn.addEventListener('click', () => {
+      const order = ['lan', 'wan', 'auto'];
+      const next = order[(order.indexOf(state.modePref) + 1) % order.length];
+      state.modePref = next;
+      localStorage.setItem(MODE_STORAGE_KEY, next);
+      renderGrid();
+      const eff = getEffectiveMode();
+      showToast(`已切换为${eff === 'lan' ? '内网 (LAN)' : '公网 (WAN)'}访问`);
+    });
+
+    els.prevPageBtn.addEventListener('click', () => {
+      if (state.currentPage > 1) {
+        state.currentPage -= 1;
+        renderGrid();
+      }
+    });
+    els.nextPageBtn.addEventListener('click', () => {
+      state.currentPage += 1;
+      renderGrid();
+    });
+    window.matchMedia('(max-width: 640px)').addEventListener('change', () => {
+      state.currentPage = 1;
+      renderGrid();
+    });
 
     // Card actions in edit mode
     els.appGrid.addEventListener('click', async (e) => {
@@ -685,15 +849,36 @@
         blur: Number(els.settingBgBlur.value) || 0,
         overlay: Number(els.settingBgOverlay.value) / 100,
       };
+      state.config.visibility = {
+        topbar: els.settingShowTopbar.checked,
+        title: els.settingShowTitle.checked,
+        categories: els.settingShowCategories.checked,
+        cardGlass: els.settingShowCardGlass.checked,
+        iconFrame: els.settingShowIconFrame.checked,
+        icon: els.settingShowIcon.checked,
+        name: els.settingShowName.checked,
+        desc: els.settingShowDesc.checked,
+      };
+      state.config.layout = {
+        desktopCols: Number(els.settingDesktopCols.value),
+        desktopRows: Number(els.settingDesktopRows.value),
+        mobileCols: Number(els.settingMobileCols.value),
+        mobileRows: Number(els.settingMobileRows.value),
+      };
       state.config.grid = {
         ...(state.config.grid || {}),
-        showLabels: els.settingShowLabels.checked,
+        showLabels: els.settingShowDesc.checked,
       };
+      state.currentPage = 1;
 
-      await saveConfig();
-      els.settingsDialog.close();
-      renderGrid();
-      showToast('设置已保存');
+      try {
+        await saveConfig();
+        els.settingsDialog.close();
+        renderGrid();
+        showToast('设置已保存');
+      } catch (err) {
+        showToast(err.message);
+      }
     });
 
     // Export / Import

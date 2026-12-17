@@ -51,6 +51,23 @@
     <nav id="categoryBar" class="category-bar" aria-label="应用分类"></nav>
 
     <main id="appGrid" class="app-grid" aria-live="polite"></main>
+
+    <div id="paginationBar" class="pagination-bar" hidden>
+      <button type="button" id="prevPageBtn" class="btn btn-ghost btn-sm" aria-label="上一页">‹ 上一页</button>
+      <span id="pageIndicator" class="page-indicator">1 / 1</span>
+      <button type="button" id="nextPageBtn" class="btn btn-ghost btn-sm" aria-label="下一页">下一页 ›</button>
+    </div>
+  </div>
+
+  <!-- Floating Mini Controls (visible when Topbar is hidden) -->
+  <div id="floatingControls" class="floating-controls" hidden>
+    <button type="button" id="floatingModeBtn" class="floating-btn" title="切换内网/公网">内网</button>
+    <button type="button" id="floatingSettingsBtn" class="floating-btn" aria-label="主页设置" title="主页设置">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
+      </svg>
+    </button>
   </div>
 
   <!-- Add / Edit App Dialog -->
@@ -239,11 +256,73 @@
         </label>
       </div>
 
-      <div class="checkbox-row">
-        <label class="check-label">
-          <input id="settingShowLabels" type="checkbox" checked>
-          <span>显示应用描述与角标</span>
-        </label>
+      <div class="settings-section">
+        <span class="section-title">界面元素显示（取消勾选即隐藏）</span>
+        <div class="toggle-grid">
+          <label class="check-label"><input id="settingShowTopbar" type="checkbox" checked><span>顶部栏</span></label>
+          <label class="check-label"><input id="settingShowTitle" type="checkbox" checked><span>标题栏</span></label>
+          <label class="check-label"><input id="settingShowCategories" type="checkbox" checked><span>分类栏</span></label>
+          <label class="check-label"><input id="settingShowCardGlass" type="checkbox" checked><span>卡片玻璃框</span></label>
+          <label class="check-label"><input id="settingShowIconFrame" type="checkbox" checked><span>图标外框</span></label>
+          <label class="check-label"><input id="settingShowIcon" type="checkbox" checked><span>应用图标</span></label>
+          <label class="check-label"><input id="settingShowName" type="checkbox" checked><span>应用名称</span></label>
+          <label class="check-label"><input id="settingShowDesc" type="checkbox" checked><span>描述与角标</span></label>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <span class="section-title">页面布局（电脑端 / 手机端几行几列）</span>
+        <div class="form-row two-col">
+          <label class="field">
+            <span>电脑端列数</span>
+            <select id="settingDesktopCols">
+              <option value="0">自动填充</option>
+              <option value="3">3 列</option>
+              <option value="4">4 列</option>
+              <option value="5">5 列</option>
+              <option value="6" selected>6 列</option>
+              <option value="7">7 列</option>
+              <option value="8">8 列</option>
+              <option value="10">10 列</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>电脑端每页行数</span>
+            <select id="settingDesktopRows">
+              <option value="0" selected>不限（滚动）</option>
+              <option value="1">1 行</option>
+              <option value="2">2 行</option>
+              <option value="3">3 行</option>
+              <option value="4">4 行</option>
+              <option value="5">5 行</option>
+              <option value="6">6 行</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row two-col">
+          <label class="field">
+            <span>手机端列数</span>
+            <select id="settingMobileCols">
+              <option value="2">2 列</option>
+              <option value="3" selected>3 列</option>
+              <option value="4">4 列</option>
+              <option value="5">5 列</option>
+              <option value="6">6 列</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>手机端每页行数</span>
+            <select id="settingMobileRows">
+              <option value="0" selected>不限（滚动）</option>
+              <option value="2">2 行</option>
+              <option value="3">3 行</option>
+              <option value="4">4 行</option>
+              <option value="5">5 行</option>
+              <option value="6">6 行</option>
+              <option value="8">8 行</option>
+            </select>
+          </label>
+        </div>
       </div>
 
       <div class="backup-row">

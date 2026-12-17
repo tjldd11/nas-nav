@@ -1,0 +1,747 @@
+(() => {
+  const MODE_STORAGE_KEY = 'nas-nav-mode';
+
+  const state = {
+    config: null,
+    modePref: localStorage.getItem(MODE_STORAGE_KEY) || 'auto',
+    activeCategory: '全部',
+    searchQuery: '',
+    isEditing: false,
+    uploadedIconUrl: '',
+    uploadedBgUrl: '',
+    selectedBuiltinIcon: 'globe',
+    selectedPresetBg: 'aurora',
+  };
+
+  const els = {
+    bgLayer: document.getElementById('bgLayer'),
+    bgOverlay: document.getElementById('bgOverlay'),
+    siteTitle: document.getElementById('siteTitle'),
+    siteSubtitle: document.getElementById('siteSubtitle'),
+    modeButtons: document.querySelectorAll('.mode-btn'),
+    searchInput: document.getElementById('searchInput'),
+    editModeBtn: document.getElementById('editModeBtn'),
+    editModeLabel: document.getElementById('editModeLabel'),
+    addAppBtn: document.getElementById('addAppBtn'),
+    openSettingsBtn: document.getElementById('openSettingsBtn'),
+    categoryBar: document.getElementById('categoryBar'),
+    appGrid: document.getElementById('appGrid'),
+    toast: document.getElementById('toast'),
+
+    // App Dialog
+    appDialog: document.getElementById('appDialog'),
+    appDialogTitle: document.getElementById('appDialogTitle'),
+    appForm: document.getElementById('appForm'),
+    appId: document.getElementById('appId'),
+    appName: document.getElementById('appName'),
+    appCategory: document.getElementById('appCategory'),
+    appDesc: document.getElementById('appDesc'),
+    appLanUrl: document.getElementById('appLanUrl'),
+    appWanUrl: document.getElementById('appWanUrl'),
+    appTileSize: document.getElementById('appTileSize'),
+    appIconSize: document.getElementById('appIconSize'),
+    appIconType: document.getElementById('appIconType'),
+    appColor: document.getElementById('appColor'),
+    appColorHex: document.getElementById('appColorHex'),
+    iconBuiltinGroup: document.getElementById('iconBuiltinGroup'),
+    builtinIconGrid: document.getElementById('builtinIconGrid'),
+    iconUrlGroup: document.getElementById('iconUrlGroup'),
+    appIconUrl: document.getElementById('appIconUrl'),
+    iconUploadGroup: document.getElementById('iconUploadGroup'),
+    appIconFile: document.getElementById('appIconFile'),
+    appIconUploadStatus: document.getElementById('appIconUploadStatus'),
+    iconEmojiGroup: document.getElementById('iconEmojiGroup'),
+    appIconEmoji: document.getElementById('appIconEmoji'),
+    appPreviewCard: document.getElementById('appPreviewCard'),
+    deleteAppBtn: document.getElementById('deleteAppBtn'),
+
+    // Settings Dialog
+    settingsDialog: document.getElementById('settingsDialog'),
+    settingsForm: document.getElementById('settingsForm'),
+    settingTitle: document.getElementById('settingTitle'),
+    settingSubtitle: document.getElementById('settingSubtitle'),
+    settingDefaultMode: document.getElementById('settingDefaultMode'),
+    settingBgType: document.getElementById('settingBgType'),
+    bgPresetGroup: document.getElementById('bgPresetGroup'),
+    presetChips: document.querySelectorAll('.preset-chip'),
+    bgUrlGroup: document.getElementById('bgUrlGroup'),
+    settingBgUrl: document.getElementById('settingBgUrl'),
+    bgUploadGroup: document.getElementById('bgUploadGroup'),
+    settingBgFile: document.getElementById('settingBgFile'),
+    bgUploadStatus: document.getElementById('bgUploadStatus'),
+    settingBgBlur: document.getElementById('settingBgBlur'),
+    bgBlurVal: document.getElementById('bgBlurVal'),
+    settingBgOverlay: document.getElementById('settingBgOverlay'),
+    bgOverlayVal: document.getElementById('bgOverlayVal'),
+    settingShowLabels: document.getElementById('settingShowLabels'),
+    exportConfigBtn: document.getElementById('exportConfigBtn'),
+    importConfigFile: document.getElementById('importConfigFile'),
+  };
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2200);
+  }
+
+  function isPrivateHostname(host) {
+    if (!host) return true;
+    const h = host.toLowerCase();
+    if (h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '[::1]') return true;
+    if (h.endsWith('.local') || h.endsWith('.lan') || h.endsWith('.home')) return true;
+    if (/^10\./.test(h) || /^192\.168\./.test(h)) return true;
+    const m172 = /^172\.(\d+)\./.exec(h);
+    if (m172) {
+      const second = Number(m172[1]);
+      if (second >= 16 && second <= 31) return true;
+    }
+    return false;
+  }
+
+  function getEffectiveMode() {
+    if (state.modePref === 'lan' || state.modePref === 'wan') {
+      return state.modePref;
+    }
+    return isPrivateHostname(window.location.hostname) ? 'lan' : 'wan';
+  }
+
+  function resolveAppLink(app) {
+    const mode = getEffectiveMode();
+    const lan = (app.lanUrl || '').trim();
+    const wan = (app.wanUrl || '').trim();
+    if (mode === 'lan') {
+      if (lan) return { url: lan, badge: '' };
+      if (wan) return { url: wan, badge: '仅公网' };
+    } else {
+      if (wan) return { url: wan, badge: '' };
+      if (lan) return { url: lan, badge: '仅内网' };
+    }
+    return { url: '#', badge: '未配置' };
+  }
+
+  function renderIconHtml(app) {
+    const type = app.iconType || 'builtin';
+    const val = app.iconValue || 'globe';
+    if (type === 'builtin') {
+      const iconObj = window.NAS_ICONS[val] || window.NAS_ICONS.globe;
+      return iconObj.svg;
+    }
+    if (type === 'url' || type === 'upload') {
+      if (!val) return window.NAS_ICONS.globe.svg;
+      return `<img src="${escapeHtml(val)}" alt="" loading="lazy">`;
+    }
+    if (type === 'emoji') {
+      return `<span class="app-icon-emoji">${escapeHtml(val || '🚀')}</span>`;
+    }
+    return window.NAS_ICONS.globe.svg;
+  }
+
+  function applyBackground(bg) {
+    const background = bg || { type: 'preset', value: 'aurora', blur: 0, overlay: 0.35 };
+    els.bgLayer.className = 'bg-layer';
+    els.bgLayer.style.backgroundImage = '';
+
+    if (background.type === 'preset') {
+      els.bgLayer.classList.add(`preset-${background.value || 'aurora'}`);
+    } else if ((background.type === 'url' || background.type === 'upload') && background.value) {
+      els.bgLayer.style.backgroundImage = `url("${background.value.replace(/"/g, '\\"')}")`;
+    } else {
+      els.bgLayer.classList.add('preset-aurora');
+    }
+
+    const blur = Number(background.blur) || 0;
+    const overlay = typeof background.overlay === 'number' ? background.overlay : 0.35;
+    document.documentElement.style.setProperty('--bg-blur', `${blur}px`);
+    document.documentElement.style.setProperty('--bg-overlay', String(overlay));
+  }
+
+  function renderModeButtons() {
+    const effective = getEffectiveMode();
+    els.modeButtons.forEach((btn) => {
+      const m = btn.dataset.mode;
+      btn.setAttribute('aria-pressed', String(state.modePref === m));
+      if (m === 'auto') {
+        btn.textContent = `自动 (${effective === 'lan' ? '内网' : '公网'})`;
+      }
+    });
+  }
+
+  function renderCategories() {
+    const apps = state.config?.apps || [];
+    const cats = ['全部'];
+    for (const app of apps) {
+      const c = (app.category || '').trim();
+      if (c && !cats.includes(c)) cats.push(c);
+    }
+
+    if (cats.length <= 1) {
+      els.categoryBar.innerHTML = '';
+      state.activeCategory = '全部';
+      return;
+    }
+
+    if (!cats.includes(state.activeCategory)) {
+      state.activeCategory = '全部';
+    }
+
+    els.categoryBar.innerHTML = cats
+      .map(
+        (cat) =>
+          `<button type="button" class="cat-pill" data-cat="${escapeHtml(cat)}" aria-pressed="${
+            state.activeCategory === cat
+          }">${escapeHtml(cat)}</button>`
+      )
+      .join('');
+  }
+
+  function renderGrid() {
+    const config = state.config;
+    if (!config) return;
+
+    els.siteTitle.textContent = config.title || 'NAS 导航';
+    document.title = config.title || 'NAS 导航';
+    els.siteSubtitle.textContent = config.subtitle || '';
+    els.siteSubtitle.hidden = !config.subtitle;
+
+    applyBackground(config.background);
+    renderModeButtons();
+    renderCategories();
+
+    els.appGrid.classList.toggle('is-editing', state.isEditing);
+    els.editModeBtn.setAttribute('aria-pressed', String(state.isEditing));
+    els.editModeLabel.textContent = state.isEditing ? '完成' : '编辑';
+
+    const q = state.searchQuery.trim().toLowerCase();
+    const showLabels = config.grid?.showLabels !== false;
+
+    const filtered = (config.apps || []).filter((app) => {
+      if (state.activeCategory !== '全部' && (app.category || '').trim() !== state.activeCategory) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        (app.name || '').toLowerCase().includes(q) ||
+        (app.desc || '').toLowerCase().includes(q) ||
+        (app.category || '').toLowerCase().includes(q)
+      );
+    });
+
+    if (filtered.length === 0) {
+      els.appGrid.innerHTML = `
+        <div class="empty-state">
+          <p>没有找到匹配的应用，点击右上角 <strong>+ 添加</strong> 创建一个吧。</p>
+        </div>
+      `;
+      return;
+    }
+
+    els.appGrid.innerHTML = filtered
+      .map((app) => {
+        const { url, badge } = resolveAppLink(app);
+        const tileClass = `tile-${app.tileSize || '1x1'}`;
+        const iconClass = `icon-${app.iconSize || 'md'}`;
+        const accent = escapeHtml(app.color || '#3b82f6');
+        const descHtml = showLabels && app.desc ? `<span class="app-desc">${escapeHtml(app.desc)}</span>` : '';
+        const badgeHtml = badge ? `<span class="net-badge">${escapeHtml(badge)}</span>` : '';
+
+        return `
+          <article class="app-card ${tileClass} ${iconClass}" data-id="${escapeHtml(app.id)}" style="--tile-accent: ${accent}">
+            <div class="card-edit-bar">
+              <div>
+                <button type="button" class="mini-btn" data-action="move-prev" data-id="${escapeHtml(app.id)}" aria-label="前移">◀</button>
+                <button type="button" class="mini-btn" data-action="move-next" data-id="${escapeHtml(app.id)}" aria-label="后移">▶</button>
+              </div>
+              <div>
+                <button type="button" class="mini-btn" data-action="edit" data-id="${escapeHtml(app.id)}">编辑</button>
+                <button type="button" class="mini-btn danger" data-action="delete" data-id="${escapeHtml(app.id)}" aria-label="删除">✕</button>
+              </div>
+            </div>
+            ${badgeHtml}
+            <a class="app-card-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">
+              <div class="app-icon-wrap" aria-hidden="true">
+                ${renderIconHtml(app)}
+              </div>
+              <div class="app-meta">
+                <span class="app-title">${escapeHtml(app.name)}</span>
+                ${descHtml}
+              </div>
+            </a>
+          </article>
+        `;
+      })
+      .join('');
+  }
+
+  async function saveConfig() {
+    const res = await fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state.config),
+    });
+    if (!res.ok) {
+      throw new Error(`保存配置失败 (HTTP ${res.status})`);
+    }
+  }
+
+  async function uploadImageFile(file) {
+    if (!file) return '';
+    if (file.size > 10 * 1024 * 1024) {
+      throw new Error('图片大小不能超过 10MB');
+    }
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('读取文件失败'));
+      reader.readAsDataURL(file);
+    });
+    const res = await fetch('/api/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: file.name, dataUrl }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || '上传失败');
+    }
+    return data.url;
+  }
+
+  // Built-in icon picker
+  function renderBuiltinIconPicker() {
+    els.builtinIconGrid.innerHTML = Object.entries(window.NAS_ICONS)
+      .map(
+        ([key, item]) => `
+        <button type="button" class="builtin-icon-item" data-icon-key="${key}" title="${escapeHtml(item.label)}" aria-label="${escapeHtml(item.label)}" aria-pressed="${
+          state.selectedBuiltinIcon === key
+        }">
+          ${item.svg}
+        </button>`
+      )
+      .join('');
+  }
+
+  function updateIconSourceVisibility() {
+    const type = els.appIconType.value;
+    els.iconBuiltinGroup.hidden = type !== 'builtin';
+    els.iconUrlGroup.hidden = type !== 'url';
+    els.iconUploadGroup.hidden = type !== 'upload';
+    els.iconEmojiGroup.hidden = type !== 'emoji';
+    updateAppPreview();
+  }
+
+  function getDraftAppFromForm() {
+    const iconType = els.appIconType.value;
+    let iconValue = 'globe';
+    if (iconType === 'builtin') iconValue = state.selectedBuiltinIcon;
+    else if (iconType === 'url') iconValue = els.appIconUrl.value.trim();
+    else if (iconType === 'upload') iconValue = state.uploadedIconUrl;
+    else if (iconType === 'emoji') iconValue = els.appIconEmoji.value.trim() || '🚀';
+
+    return {
+      id: els.appId.value || `app-${Date.now()}`,
+      name: els.appName.value.trim() || '应用名称',
+      category: els.appCategory.value.trim(),
+      desc: els.appDesc.value.trim(),
+      lanUrl: els.appLanUrl.value.trim(),
+      wanUrl: els.appWanUrl.value.trim(),
+      tileSize: els.appTileSize.value,
+      iconSize: els.appIconSize.value,
+      iconType,
+      iconValue,
+      color: els.appColor.value,
+    };
+  }
+
+  function updateAppPreview() {
+    const draft = getDraftAppFromForm();
+    els.appPreviewCard.className = `app-card preview-card tile-${draft.tileSize} icon-${draft.iconSize}`;
+    els.appPreviewCard.style.setProperty('--tile-accent', draft.color);
+    els.appPreviewCard.innerHTML = `
+      <div class="app-card-link">
+        <div class="app-icon-wrap" aria-hidden="true">${renderIconHtml(draft)}</div>
+        <div class="app-meta">
+          <span class="app-title">${escapeHtml(draft.name)}</span>
+          ${draft.desc ? `<span class="app-desc">${escapeHtml(draft.desc)}</span>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function openAppDialog(app = null) {
+    renderBuiltinIconPicker();
+    if (app) {
+      els.appDialogTitle.textContent = '编辑应用';
+      els.appId.value = app.id;
+      els.appName.value = app.name || '';
+      els.appCategory.value = app.category || '';
+      els.appDesc.value = app.desc || '';
+      els.appLanUrl.value = app.lanUrl || '';
+      els.appWanUrl.value = app.wanUrl || '';
+      els.appTileSize.value = app.tileSize || '1x1';
+      els.appIconSize.value = app.iconSize || 'md';
+      els.appIconType.value = app.iconType || 'builtin';
+      els.appColor.value = app.color || '#3b82f6';
+      els.appColorHex.textContent = els.appColor.value;
+
+      state.selectedBuiltinIcon = app.iconType === 'builtin' ? app.iconValue || 'globe' : 'globe';
+      els.appIconUrl.value = app.iconType === 'url' ? app.iconValue || '' : '';
+      state.uploadedIconUrl = app.iconType === 'upload' ? app.iconValue || '' : '';
+      els.appIconUploadStatus.textContent = state.uploadedIconUrl ? '已上传图标' : '';
+      els.appIconEmoji.value = app.iconType === 'emoji' ? app.iconValue || '' : '';
+      els.deleteAppBtn.hidden = false;
+    } else {
+      els.appDialogTitle.textContent = '添加应用';
+      els.appForm.reset();
+      els.appId.value = '';
+      els.appTileSize.value = '1x1';
+      els.appIconSize.value = 'md';
+      els.appIconType.value = 'builtin';
+      els.appColor.value = '#3b82f6';
+      els.appColorHex.textContent = '#3b82f6';
+      state.selectedBuiltinIcon = 'globe';
+      state.uploadedIconUrl = '';
+      els.appIconUploadStatus.textContent = '';
+      els.deleteAppBtn.hidden = true;
+    }
+    renderBuiltinIconPicker();
+    updateIconSourceVisibility();
+    els.appDialog.showModal();
+  }
+
+  function updateBgSourceVisibility() {
+    const type = els.settingBgType.value;
+    els.bgPresetGroup.hidden = type !== 'preset';
+    els.bgUrlGroup.hidden = type !== 'url';
+    els.bgUploadGroup.hidden = type !== 'upload';
+  }
+
+  function openSettingsDialog() {
+    const cfg = state.config;
+    els.settingTitle.value = cfg.title || 'NAS 导航';
+    els.settingSubtitle.value = cfg.subtitle || '';
+    els.settingDefaultMode.value = cfg.defaultMode || 'auto';
+
+    const bg = cfg.background || { type: 'preset', value: 'aurora', blur: 0, overlay: 0.35 };
+    els.settingBgType.value = bg.type || 'preset';
+    state.selectedPresetBg = bg.type === 'preset' ? bg.value || 'aurora' : 'aurora';
+    els.presetChips.forEach((chip) => {
+      chip.setAttribute('aria-pressed', String(chip.dataset.preset === state.selectedPresetBg));
+    });
+    els.settingBgUrl.value = bg.type === 'url' ? bg.value || '' : '';
+    state.uploadedBgUrl = bg.type === 'upload' ? bg.value || '' : '';
+    els.bgUploadStatus.textContent = state.uploadedBgUrl ? '当前已使用上传壁纸' : '';
+
+    const blur = Number(bg.blur) || 0;
+    const overlayPct = Math.round((typeof bg.overlay === 'number' ? bg.overlay : 0.35) * 100);
+    els.settingBgBlur.value = String(blur);
+    els.bgBlurVal.textContent = `${blur}px`;
+    els.settingBgOverlay.value = String(overlayPct);
+    els.bgOverlayVal.textContent = `${overlayPct}%`;
+    els.settingShowLabels.checked = cfg.grid?.showLabels !== false;
+
+    updateBgSourceVisibility();
+    els.settingsDialog.showModal();
+  }
+
+  // Fallback for browsers without native <dialog closedby="any">
+  function setupDialogLightDismissFallback() {
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+    const outside = (e, dialog) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', (e) => {
+        pressedOutside = outside(e, dialog);
+      });
+      dialog.addEventListener('pointerup', (e) => {
+        if (pressedOutside && outside(e, dialog)) dialog.close();
+      });
+    }
+  }
+
+  function bindEvents() {
+    setupDialogLightDismissFallback();
+
+    // Close dialog buttons
+    document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-close-dialog');
+        document.getElementById(id)?.close();
+      });
+    });
+
+    // Mode switch
+    els.modeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.modePref = btn.dataset.mode;
+        localStorage.setItem(MODE_STORAGE_KEY, state.modePref);
+        renderGrid();
+        const eff = getEffectiveMode();
+        showToast(`已切换为${eff === 'lan' ? '内网 (LAN)' : '公网 (WAN)'}访问`);
+      });
+    });
+
+    // Search
+    els.searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderGrid();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && !els.appDialog.open && !els.settingsDialog.open) {
+        e.preventDefault();
+        els.searchInput.focus();
+      }
+    });
+
+    // Category filter
+    els.categoryBar.addEventListener('click', (e) => {
+      const pill = e.target.closest('.cat-pill');
+      if (!pill) return;
+      state.activeCategory = pill.dataset.cat;
+      renderGrid();
+    });
+
+    // Edit mode & topbar actions
+    els.editModeBtn.addEventListener('click', () => {
+      state.isEditing = !state.isEditing;
+      renderGrid();
+    });
+
+    els.addAppBtn.addEventListener('click', () => openAppDialog(null));
+    els.openSettingsBtn.addEventListener('click', openSettingsDialog);
+
+    // Card actions in edit mode
+    els.appGrid.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) {
+        if (state.isEditing && e.target.closest('.app-card-link')) {
+          e.preventDefault();
+          const card = e.target.closest('.app-card');
+          const app = state.config.apps.find((a) => a.id === card?.dataset.id);
+          if (app) openAppDialog(app);
+        }
+        return;
+      }
+
+      e.preventDefault();
+      e.stopPropagation();
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const idx = state.config.apps.findIndex((a) => a.id === id);
+      if (idx === -1) return;
+
+      if (action === 'edit') {
+        openAppDialog(state.config.apps[idx]);
+      } else if (action === 'delete') {
+        const name = state.config.apps[idx].name;
+        state.config.apps.splice(idx, 1);
+        await saveConfig();
+        renderGrid();
+        showToast(`已删除 ${name}`);
+      } else if (action === 'move-prev' && idx > 0) {
+        [state.config.apps[idx - 1], state.config.apps[idx]] = [state.config.apps[idx], state.config.apps[idx - 1]];
+        await saveConfig();
+        renderGrid();
+      } else if (action === 'move-next' && idx < state.config.apps.length - 1) {
+        [state.config.apps[idx], state.config.apps[idx + 1]] = [state.config.apps[idx + 1], state.config.apps[idx]];
+        await saveConfig();
+        renderGrid();
+      }
+    });
+
+    // App form live preview
+    els.appIconType.addEventListener('change', updateIconSourceVisibility);
+    [els.appName, els.appDesc, els.appTileSize, els.appIconSize, els.appIconUrl, els.appIconEmoji].forEach((el) => {
+      el.addEventListener('input', updateAppPreview);
+      el.addEventListener('change', updateAppPreview);
+    });
+    els.appColor.addEventListener('input', () => {
+      els.appColorHex.textContent = els.appColor.value;
+      updateAppPreview();
+    });
+
+    els.builtinIconGrid.addEventListener('click', (e) => {
+      const item = e.target.closest('.builtin-icon-item');
+      if (!item) return;
+      state.selectedBuiltinIcon = item.dataset.iconKey;
+      els.builtinIconGrid.querySelectorAll('.builtin-icon-item').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn === item));
+      });
+      updateAppPreview();
+    });
+
+    els.appIconFile.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      els.appIconUploadStatus.textContent = '上传中...';
+      try {
+        state.uploadedIconUrl = await uploadImageFile(file);
+        els.appIconUploadStatus.textContent = '上传成功';
+        updateAppPreview();
+      } catch (err) {
+        els.appIconUploadStatus.textContent = err.message;
+      }
+    });
+
+    els.deleteAppBtn.addEventListener('click', async () => {
+      const id = els.appId.value;
+      if (!id) return;
+      state.config.apps = state.config.apps.filter((a) => a.id !== id);
+      await saveConfig();
+      els.appDialog.close();
+      renderGrid();
+      showToast('应用已删除');
+    });
+
+    els.appForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const draft = getDraftAppFromForm();
+      if (!draft.lanUrl && !draft.wanUrl) {
+        showToast('请至少填写内网地址或公网地址之一');
+        return;
+      }
+      const existingIdx = state.config.apps.findIndex((a) => a.id === els.appId.value);
+      if (existingIdx >= 0) {
+        state.config.apps[existingIdx] = draft;
+      } else {
+        state.config.apps.push(draft);
+      }
+      await saveConfig();
+      els.appDialog.close();
+      renderGrid();
+      showToast('应用已保存');
+    });
+
+    // Settings form
+    els.settingBgType.addEventListener('change', updateBgSourceVisibility);
+    els.presetChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        state.selectedPresetBg = chip.dataset.preset;
+        els.presetChips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+        applyBackground({
+          type: 'preset',
+          value: state.selectedPresetBg,
+          blur: Number(els.settingBgBlur.value),
+          overlay: Number(els.settingBgOverlay.value) / 100,
+        });
+      });
+    });
+
+    els.settingBgFile.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      els.bgUploadStatus.textContent = '上传中...';
+      try {
+        state.uploadedBgUrl = await uploadImageFile(file);
+        els.bgUploadStatus.textContent = '上传成功';
+        applyBackground({
+          type: 'upload',
+          value: state.uploadedBgUrl,
+          blur: Number(els.settingBgBlur.value),
+          overlay: Number(els.settingBgOverlay.value) / 100,
+        });
+      } catch (err) {
+        els.bgUploadStatus.textContent = err.message;
+      }
+    });
+
+    els.settingBgBlur.addEventListener('input', () => {
+      els.bgBlurVal.textContent = `${els.settingBgBlur.value}px`;
+      document.documentElement.style.setProperty('--bg-blur', `${els.settingBgBlur.value}px`);
+    });
+
+    els.settingBgOverlay.addEventListener('input', () => {
+      els.bgOverlayVal.textContent = `${els.settingBgOverlay.value}%`;
+      document.documentElement.style.setProperty('--bg-overlay', String(Number(els.settingBgOverlay.value) / 100));
+    });
+
+    els.settingsForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const bgType = els.settingBgType.value;
+      let bgValue = state.selectedPresetBg;
+      if (bgType === 'url') bgValue = els.settingBgUrl.value.trim();
+      else if (bgType === 'upload') bgValue = state.uploadedBgUrl;
+
+      state.config.title = els.settingTitle.value.trim() || 'NAS 导航';
+      state.config.subtitle = els.settingSubtitle.value.trim();
+      state.config.defaultMode = els.settingDefaultMode.value;
+      state.config.background = {
+        type: bgType,
+        value: bgValue,
+        blur: Number(els.settingBgBlur.value) || 0,
+        overlay: Number(els.settingBgOverlay.value) / 100,
+      };
+      state.config.grid = {
+        ...(state.config.grid || {}),
+        showLabels: els.settingShowLabels.checked,
+      };
+
+      await saveConfig();
+      els.settingsDialog.close();
+      renderGrid();
+      showToast('设置已保存');
+    });
+
+    // Export / Import
+    els.exportConfigBtn.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state.config, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nas-nav-config-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    els.importConfigFile.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed || !Array.isArray(parsed.apps)) {
+          throw new Error('无效的配置文件格式');
+        }
+        state.config = parsed;
+        await saveConfig();
+        els.settingsDialog.close();
+        renderGrid();
+        showToast('配置已导入');
+      } catch (err) {
+        showToast(err.message || '导入失败');
+      }
+      e.target.value = '';
+    });
+  }
+
+  async function init() {
+    bindEvents();
+    try {
+      const res = await fetch('/api/config');
+      state.config = await res.json();
+      if (!localStorage.getItem(MODE_STORAGE_KEY) && state.config.defaultMode) {
+        state.modePref = state.config.defaultMode;
+      }
+      renderGrid();
+    } catch (err) {
+      console.error(err);
+      showToast('加载配置失败，请检查容器服务');
+    }
+  }
+
+  init();
+})();

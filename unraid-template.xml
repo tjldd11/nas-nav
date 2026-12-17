@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>nas-nav</Name>
+  <Repository>nas-nav:latest</Repository>
+  <Registry/>
+  <Network>bridge</Network>
+  <Privileged>false</Privileged>
+  <Support/>
+  <Project/>
+  <Overview>轻量级 Unraid / NAS 导航主页：支持自定义应用图标与卡片大小、内网/公网一键切换或自动识别、自定义背景图，自适应手机竖屏与电脑横屏。</Overview>
+  <Category>Network:Web Tools:</Category>
+  <WebUI>http://[IP]:[PORT:3000]/</WebUI>
+  <Icon/>
+  <ExtraParams>--restart=unless-stopped</ExtraParams>
+  <Config Name="WebUI Port" Target="3000" Default="3000" Mode="tcp" Description="导航主页访问端口" Type="Port" Display="always" Required="true" Mask="false">3000</Config>
+  <Config Name="AppData" Target="/app/data" Default="/mnt/user/appdata/nas-nav" Mode="rw" Description="配置与上传的图标/壁纸持久化目录" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/nas-nav</Config>
+  <Config Name="TZ" Target="TZ" Default="Asia/Shanghai" Mode="" Description="时区" Type="Variable" Display="advanced" Required="false" Mask="false">Asia/Shanghai</Config>
+</Container>

@@ -1,0 +1,13 @@
+{
+  "name": "nas-nav",
+  "version": "1.0.0",
+  "description": "Lightweight NAS & Unraid Docker navigation homepage with LAN/WAN switching, custom icons/sizes, and custom backgrounds.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

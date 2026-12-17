@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NAS 导航</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2'%3E%3Crect x='4' y='4' width='16' height='6' rx='1.5'/%3E%3Crect x='4' y='14' width='16' height='6' rx='1.5'/%3E%3Cpath d='M8 7h.01M8 17h.01M14 7h3M14 17h3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="bgLayer" class="bg-layer" aria-hidden="true"></div>
+  <div id="bgOverlay" class="bg-overlay" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1 id="siteTitle" class="site-title">NAS 导航</h1>
+        <p id="siteSubtitle" class="site-subtitle">Unraid Home Server</p>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="mode-switch" role="group" aria-label="访问网络切换">
+          <button type="button" class="mode-btn" data-mode="lan">内网</button>
+          <button type="button" class="mode-btn" data-mode="wan">公网</button>
+          <button type="button" class="mode-btn" data-mode="auto">自动</button>
+        </div>
+
+        <label class="search-box" aria-label="搜索应用">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input id="searchInput" type="search" placeholder="搜索应用 ( / )" autocomplete="off">
+        </label>
+
+        <div class="action-buttons">
+          <button type="button" id="editModeBtn" class="btn btn-ghost" aria-pressed="false">
+            <span id="editModeLabel">编辑</span>
+          </button>
+          <button type="button" id="addAppBtn" class="btn btn-primary">+ 添加</button>
+          <button type="button" id="openSettingsBtn" class="btn btn-ghost icon-only-btn" aria-label="主页设置" title="主页设置">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <nav id="categoryBar" class="category-bar" aria-label="应用分类"></nav>
+
+    <main id="appGrid" class="app-grid" aria-live="polite"></main>
+  </div>
+
+  <!-- Add / Edit App Dialog -->
+  <dialog id="appDialog" class="modal-dialog" closedby="any" aria-labelledby="appDialogTitle">
+    <div class="dialog-header">
+      <h1 id="appDialogTitle">添加应用</h1>
+      <button type="button" class="btn-close" data-close-dialog="appDialog" aria-label="关闭">&times;</button>
+    </div>
+
+    <form id="appForm" class="dialog-form">
+      <input type="hidden" id="appId">
+
+      <div class="form-row two-col">
+        <label class="field">
+          <span>应用名称 *</span>
+          <input id="appName" type="text" required placeholder="例如：Jellyfin" maxlength="40" autofocus>
+        </label>
+        <label class="field">
+          <span>分类（可选）</span>
+          <input id="appCategory" type="text" placeholder="例如：媒体影音" maxlength="20">
+        </label>
+      </div>
+
+      <label class="field">
+        <span>简短描述（可选）</span>
+        <input id="appDesc" type="text" placeholder="例如：家庭影音媒体库" maxlength="60">
+      </label>
+
+      <div class="form-row two-col">
+        <label class="field">
+          <span>内网地址 (LAN)</span>
+          <input id="appLanUrl" type="url" placeholder="http://192.168.1.100:8096">
+        </label>
+        <label class="field">
+          <span>公网地址 (WAN)</span>
+          <input id="appWanUrl" type="url" placeholder="https://jellyfin.example.com">
+        </label>
+      </div>
+
+      <div class="form-row two-col">
+        <label class="field">
+          <span>卡片大小</span>
+          <select id="appTileSize">
+            <option value="1x1">标准 (1×1)</option>
+            <option value="2x1">宽屏 (2×1)</option>
+            <option value="2x2">大卡片 (2×2)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>图标大小</span>
+          <select id="appIconSize">
+            <option value="sm">小</option>
+            <option value="md" selected>中 (默认)</option>
+            <option value="lg">大</option>
+            <option value="xl">特大</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="form-row two-col">
+        <label class="field">
+          <span>图标来源</span>
+          <select id="appIconType">
+            <option value="builtin">内置图标库</option>
+            <option value="url">自定义图片链接</option>
+            <option value="upload">上传本地图片</option>
+            <option value="emoji">Emoji / 文字</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>强调色</span>
+          <div class="color-row">
+            <input id="appColor" type="color" value="#3b82f6">
+            <span id="appColorHex" class="color-hex">#3b82f6</span>
+          </div>
+        </label>
+      </div>
+
+      <div id="iconBuiltinGroup" class="field">
+        <span>选择内置图标</span>
+        <div id="builtinIconGrid" class="builtin-icon-grid"></div>
+      </div>
+
+      <div id="iconUrlGroup" class="field" hidden>
+        <span>图标图片 URL</span>
+        <input id="appIconUrl" type="url" placeholder="https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/jellyfin.png">
+      </div>
+
+      <div id="iconUploadGroup" class="field" hidden>
+        <span>上传图标文件 (PNG / JPG / SVG / WEBP / ICO)</span>
+        <div class="upload-row">
+          <input id="appIconFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/x-icon">
+          <span id="appIconUploadStatus" class="hint-text"></span>
+        </div>
+      </div>
+
+      <div id="iconEmojiGroup" class="field" hidden>
+        <span>输入 Emoji 或 1~2 个字符</span>
+        <input id="appIconEmoji" type="text" placeholder="🎬 或 NAS" maxlength="4">
+      </div>
+
+      <div class="preview-strip">
+        <span class="preview-label">实时预览</span>
+        <div id="appPreviewCard" class="app-card preview-card tile-1x1 icon-md"></div>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" id="deleteAppBtn" class="btn btn-danger" hidden>删除</button>
+        <div class="dialog-actions-right">
+          <button type="button" class="btn btn-ghost" data-close-dialog="appDialog">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Global Settings Dialog -->
+  <dialog id="settingsDialog" class="modal-dialog" closedby="any" aria-labelledby="settingsDialogTitle">
+    <div class="dialog-header">
+      <h1 id="settingsDialogTitle">主页设置</h1>
+      <button type="button" class="btn-close" data-close-dialog="settingsDialog" aria-label="关闭">&times;</button>
+    </div>
+
+    <form id="settingsForm" class="dialog-form">
+      <div class="form-row two-col">
+        <label class="field">
+          <span>主页标题</span>
+          <input id="settingTitle" type="text" maxlength="30" autofocus>
+        </label>
+        <label class="field">
+          <span>副标题</span>
+          <input id="settingSubtitle" type="text" maxlength="50">
+        </label>
+      </div>
+
+      <div class="form-row two-col">
+        <label class="field">
+          <span>默认网络模式</span>
+          <select id="settingDefaultMode">
+            <option value="auto">自动识别 (内网IP走内网，域名走公网)</option>
+            <option value="lan">默认内网 (LAN)</option>
+            <option value="wan">默认公网 (WAN)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>背景图来源</span>
+          <select id="settingBgType">
+            <option value="preset">内置渐变</option>
+            <option value="url">自定义图片链接</option>
+            <option value="upload">上传本地壁纸</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="bgPresetGroup" class="field">
+        <span>选择内置背景</span>
+        <div class="preset-grid">
+          <button type="button" class="preset-chip" data-preset="aurora">极光深蓝</button>
+          <button type="button" class="preset-chip" data-preset="midnight">深邃夜空</button>
+          <button type="button" class="preset-chip" data-preset="sunset">暖阳暮色</button>
+          <button type="button" class="preset-chip" data-preset="obsidian">极简纯黑</button>
+        </div>
+      </div>
+
+      <div id="bgUrlGroup" class="field" hidden>
+        <span>壁纸图片 URL</span>
+        <input id="settingBgUrl" type="url" placeholder="https://example.com/wallpaper.jpg">
+      </div>
+
+      <div id="bgUploadGroup" class="field" hidden>
+        <span>上传壁纸 (最大 10MB)</span>
+        <div class="upload-row">
+          <input id="settingBgFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+          <span id="bgUploadStatus" class="hint-text"></span>
+        </div>
+      </div>
+
+      <div class="form-row two-col">
+        <label class="field">
+          <span>背景模糊: <strong id="bgBlurVal">0px</strong></span>
+          <input id="settingBgBlur" type="range" min="0" max="24" step="1" value="0">
+        </label>
+        <label class="field">
+          <span>遮罩暗度: <strong id="bgOverlayVal">35%</strong></span>
+          <input id="settingBgOverlay" type="range" min="0" max="80" step="5" value="35">
+        </label>
+      </div>
+
+      <div class="checkbox-row">
+        <label class="check-label">
+          <input id="settingShowLabels" type="checkbox" checked>
+          <span>显示应用描述与角标</span>
+        </label>
+      </div>
+
+      <div class="backup-row">
+        <button type="button" id="exportConfigBtn" class="btn btn-ghost">导出配置 JSON</button>
+        <label class="btn btn-ghost file-btn">
+          导入配置 JSON
+          <input id="importConfigFile" type="file" accept="application/json" hidden>
+        </label>
+      </div>
+
+      <div class="dialog-actions">
+        <div></div>
+        <div class="dialog-actions-right">
+          <button type="button" class="btn btn-ghost" data-close-dialog="settingsDialog">取消</button>
+          <button type="submit" class="btn btn-primary">保存设置</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/icons.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

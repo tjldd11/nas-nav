@@ -1,0 +1,13 @@
+services:
+  nas-nav:
+    build: .
+    image: nas-nav:latest
+    container_name: nas-nav
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - DATA_DIR=/app/data
+    volumes:
+      - ./data:/app/data

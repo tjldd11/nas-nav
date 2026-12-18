@@ -33,34 +33,20 @@
     pageIndicator: document.getElementById('pageIndicator'),
     bookmarkSection: document.getElementById('bookmarkSection'),
     bookmarkBar: document.getElementById('bookmarkBar'),
+    bookmarkActions: document.getElementById('bookmarkActions'),
+    addBookmarkBtn: document.getElementById('addBookmarkBtn'),
     floatingControls: document.getElementById('floatingControls'),
     floatingModeBtn: document.getElementById('floatingModeBtn'),
     floatingSettingsBtn: document.getElementById('floatingSettingsBtn'),
     cardContextMenu: document.getElementById('cardContextMenu'),
     toast: document.getElementById('toast'),
 
-    // Bookmark Dialog
-    bookmarkDialog: document.getElementById('bookmarkDialog'),
-    bookmarkDialogTitle: document.getElementById('bookmarkDialogTitle'),
-    bookmarkForm: document.getElementById('bookmarkForm'),
-    bmId: document.getElementById('bmId'),
-    bmName: document.getElementById('bmName'),
-    bmLanUrl: document.getElementById('bmLanUrl'),
-    bmWanUrl: document.getElementById('bmWanUrl'),
-    bmIconType: document.getElementById('bmIconType'),
-    bmIconBuiltinGroup: document.getElementById('bmIconBuiltinGroup'),
-    bmBuiltinIcon: document.getElementById('bmBuiltinIcon'),
-    bmIconUrlGroup: document.getElementById('bmIconUrlGroup'),
-    bmIconUrl: document.getElementById('bmIconUrl'),
-    bmIconEmojiGroup: document.getElementById('bmIconEmojiGroup'),
-    bmIconEmoji: document.getElementById('bmIconEmoji'),
-    deleteBookmarkBtn: document.getElementById('deleteBookmarkBtn'),
-
-    // App Dialog
+    // App & Bookmark Unified Dialog
     appDialog: document.getElementById('appDialog'),
     appDialogTitle: document.getElementById('appDialogTitle'),
     appForm: document.getElementById('appForm'),
     appId: document.getElementById('appId'),
+    itemTargetType: document.getElementById('itemTargetType'),
     appName: document.getElementById('appName'),
     appCategory: document.getElementById('appCategory'),
     appDesc: document.getElementById('appDesc'),
@@ -296,32 +282,55 @@
 
     if (layout.desktopCols === 0) {
       els.appGrid.classList.add('grid-desktop-auto');
+      els.bookmarkBar.classList.add('grid-desktop-auto');
     } else {
       els.appGrid.classList.remove('grid-desktop-auto');
+      els.bookmarkBar.classList.remove('grid-desktop-auto');
       document.documentElement.style.setProperty('--desktop-cols', String(layout.desktopCols));
     }
     document.documentElement.style.setProperty('--mobile-cols', String(layout.mobileCols));
   }
 
+  function renderCardHtml(item, showName, showDesc) {
+    const { url, badge } = resolveAppLink(item);
+    const tileClass = `tile-${item.tileSize || '1x1'}`;
+    const iconClass = `icon-${item.iconSize || 'md'}`;
+    const accent = escapeHtml(item.color || '#3b82f6');
+    const hasName = showName && Boolean((item.name || '').trim());
+    const titleHtml = hasName ? `<span class="app-title">${escapeHtml(item.name)}</span>` : '';
+    const descHtml = showDesc && item.desc ? `<span class="app-desc">${escapeHtml(item.desc)}</span>` : '';
+    const metaHtml = titleHtml || descHtml ? `<div class="app-meta">${titleHtml}${descHtml}</div>` : '';
+    const badgeHtml = showDesc && badge ? `<span class="net-badge">${escapeHtml(badge)}</span>` : '';
+
+    return `
+      <article class="app-card ${tileClass} ${iconClass}" data-id="${escapeHtml(item.id)}" style="--tile-accent: ${accent}">
+        <div class="card-edit-bar">
+          <div>
+            <button type="button" class="mini-btn" data-action="move-prev" data-id="${escapeHtml(item.id)}" aria-label="前移">◀</button>
+            <button type="button" class="mini-btn" data-action="move-next" data-id="${escapeHtml(item.id)}" aria-label="后移">▶</button>
+          </div>
+          <div>
+            <button type="button" class="mini-btn" data-action="edit" data-id="${escapeHtml(item.id)}">编辑</button>
+            <button type="button" class="mini-btn danger" data-action="delete" data-id="${escapeHtml(item.id)}" aria-label="删除">✕</button>
+          </div>
+        </div>
+        ${badgeHtml}
+        <a class="app-card-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(item.name || '链接')}">
+          <div class="app-icon-wrap" aria-hidden="true">
+            ${renderIconHtml(item)}
+          </div>
+          ${metaHtml}
+        </a>
+      </article>
+    `;
+  }
+
   function renderBookmarks() {
     const bms = state.config?.bookmarks || [];
-    const itemsHtml = bms
-      .map((bm) => {
-        const { url } = resolveAppLink(bm);
-        return `
-          <a class="bookmark-item" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" data-bm-id="${escapeHtml(bm.id)}">
-            <span class="bookmark-icon" aria-hidden="true">${renderIconHtml(bm)}</span>
-            <span class="bookmark-name">${escapeHtml(bm.name)}</span>
-          </a>
-        `;
-      })
-      .join('');
-
-    const addBtnHtml = state.isEditing || bms.length === 0
-      ? `<button type="button" id="addBookmarkBtn" class="bookmark-item bookmark-add-btn">+ 书签</button>`
-      : '';
-
-    els.bookmarkBar.innerHTML = itemsHtml + addBtnHtml;
+    const vis = getVisibility(state.config);
+    els.bookmarkBar.classList.toggle('is-editing', state.isEditing);
+    els.bookmarkActions.hidden = !(state.isEditing || bms.length === 0);
+    els.bookmarkBar.innerHTML = bms.map((bm) => renderCardHtml(bm, vis.name, vis.desc)).join('');
   }
 
   function paginateApps(apps) {
@@ -392,9 +401,6 @@
     els.editModeLabel.textContent = state.isEditing ? '完成' : '编辑';
 
     const vis = getVisibility(config);
-    const showDesc = vis.desc;
-    const showName = vis.name;
-
     const filtered = (config.apps || []).filter((app) => {
       if (state.activeCategory !== '全部' && (app.category || '').trim() !== state.activeCategory) {
         return false;
@@ -413,42 +419,7 @@
     }
 
     const visibleApps = paginateApps(filtered);
-
-    els.appGrid.innerHTML = visibleApps
-      .map((app) => {
-        const { url, badge } = resolveAppLink(app);
-        const tileClass = `tile-${app.tileSize || '1x1'}`;
-        const iconClass = `icon-${app.iconSize || 'md'}`;
-        const accent = escapeHtml(app.color || '#3b82f6');
-        const hasName = showName && Boolean((app.name || '').trim());
-        const titleHtml = hasName ? `<span class="app-title">${escapeHtml(app.name)}</span>` : '';
-        const descHtml = showDesc && app.desc ? `<span class="app-desc">${escapeHtml(app.desc)}</span>` : '';
-        const metaHtml = titleHtml || descHtml ? `<div class="app-meta">${titleHtml}${descHtml}</div>` : '';
-        const badgeHtml = showDesc && badge ? `<span class="net-badge">${escapeHtml(badge)}</span>` : '';
-
-        return `
-          <article class="app-card ${tileClass} ${iconClass}" data-id="${escapeHtml(app.id)}" style="--tile-accent: ${accent}">
-            <div class="card-edit-bar">
-              <div>
-                <button type="button" class="mini-btn" data-action="move-prev" data-id="${escapeHtml(app.id)}" aria-label="前移">◀</button>
-                <button type="button" class="mini-btn" data-action="move-next" data-id="${escapeHtml(app.id)}" aria-label="后移">▶</button>
-              </div>
-              <div>
-                <button type="button" class="mini-btn" data-action="edit" data-id="${escapeHtml(app.id)}">编辑</button>
-                <button type="button" class="mini-btn danger" data-action="delete" data-id="${escapeHtml(app.id)}" aria-label="删除">✕</button>
-              </div>
-            </div>
-            ${badgeHtml}
-            <a class="app-card-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(app.name || '应用')}">
-              <div class="app-icon-wrap" aria-hidden="true">
-                ${renderIconHtml(app)}
-              </div>
-              ${metaHtml}
-            </a>
-          </article>
-        `;
-      })
-      .join('');
+    els.appGrid.innerHTML = visibleApps.map((app) => renderCardHtml(app, vis.name, vis.desc)).join('');
   }
 
   async function saveConfig() {
@@ -546,10 +517,13 @@
     `;
   }
 
-  function openAppDialog(app = null) {
+  function openAppDialog(app = null, targetType = 'app') {
     renderBuiltinIconPicker();
+    const isBm = targetType === 'bookmark';
+    els.itemTargetType.value = targetType;
+
     if (app) {
-      els.appDialogTitle.textContent = '编辑应用';
+      els.appDialogTitle.textContent = isBm ? '编辑书签' : '编辑应用';
       els.appId.value = app.id;
       els.appName.value = app.name || '';
       els.appCategory.value = app.category || '';
@@ -569,8 +543,9 @@
       els.appIconEmoji.value = app.iconType === 'emoji' ? app.iconValue || '' : '';
       els.deleteAppBtn.hidden = false;
     } else {
-      els.appDialogTitle.textContent = '添加应用';
+      els.appDialogTitle.textContent = isBm ? '添加书签' : '添加应用';
       els.appForm.reset();
+      els.itemTargetType.value = targetType;
       els.appId.value = '';
       els.appTileSize.value = '1x1';
       els.appIconSize.value = 'md';
@@ -691,22 +666,22 @@
       showToast(`已切换为${eff === 'lan' ? '内网 (LAN)' : '公网 (WAN)'}访问`);
     }
 
-    function openCardContextMenu(app, clientX, clientY) {
-      const lan = (app.lanUrl || '').trim();
-      const wan = (app.wanUrl || '').trim();
-      const title = escapeHtml(app.name || '未命名应用');
+    function openCardContextMenu(item, targetType, clientX, clientY) {
+      const lan = (item.lanUrl || '').trim();
+      const wan = (item.wanUrl || '').trim();
+      const title = escapeHtml(item.name || (targetType === 'bookmark' ? '未命名书签' : '未命名应用'));
 
       els.cardContextMenu.innerHTML = `
         <div class="context-menu-header">${title}</div>
-        ${lan ? `<button type="button" class="context-menu-item" data-ctx="open-lan" data-id="${escapeHtml(app.id)}"><span>内网打开</span><span>LAN</span></button>` : ''}
-        ${wan ? `<button type="button" class="context-menu-item" data-ctx="open-wan" data-id="${escapeHtml(app.id)}"><span>公网打开</span><span>WAN</span></button>` : ''}
+        ${lan ? `<button type="button" class="context-menu-item" data-ctx="open-lan" data-type="${targetType}" data-id="${escapeHtml(item.id)}"><span>内网打开</span><span>LAN</span></button>` : ''}
+        ${wan ? `<button type="button" class="context-menu-item" data-ctx="open-wan" data-type="${targetType}" data-id="${escapeHtml(item.id)}"><span>公网打开</span><span>WAN</span></button>` : ''}
         ${lan || wan ? `<div class="context-menu-divider"></div>` : ''}
         <button type="button" class="context-menu-item ${state.modePref === 'lan' ? 'active' : ''}" data-ctx="mode-lan"><span>切换为内网访问</span>${state.modePref === 'lan' ? '<span>✓</span>' : ''}</button>
         <button type="button" class="context-menu-item ${state.modePref === 'wan' ? 'active' : ''}" data-ctx="mode-wan"><span>切换为公网访问</span>${state.modePref === 'wan' ? '<span>✓</span>' : ''}</button>
         <button type="button" class="context-menu-item ${state.modePref === 'auto' ? 'active' : ''}" data-ctx="mode-auto"><span>切换为自动模式</span>${state.modePref === 'auto' ? '<span>✓</span>' : ''}</button>
         <div class="context-menu-divider"></div>
-        <button type="button" class="context-menu-item" data-ctx="edit" data-id="${escapeHtml(app.id)}"><span>编辑应用</span></button>
-        <button type="button" class="context-menu-item danger" data-ctx="delete" data-id="${escapeHtml(app.id)}"><span>删除应用</span></button>
+        <button type="button" class="context-menu-item" data-ctx="edit" data-type="${targetType}" data-id="${escapeHtml(item.id)}"><span>编辑</span></button>
+        <button type="button" class="context-menu-item danger" data-ctx="delete" data-type="${targetType}" data-id="${escapeHtml(item.id)}"><span>删除</span></button>
       `;
 
       els.cardContextMenu.hidden = false;
@@ -717,31 +692,42 @@
       els.cardContextMenu.style.top = `${y}px`;
     }
 
+    function getListByType(targetType) {
+      if (targetType === 'bookmark') {
+        if (!Array.isArray(state.config.bookmarks)) state.config.bookmarks = [];
+        return state.config.bookmarks;
+      }
+      return state.config.apps;
+    }
+
     els.cardContextMenu.addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-ctx]');
       if (!btn) return;
       const ctx = btn.dataset.ctx;
       const id = btn.dataset.id;
-      const app = state.config.apps.find((a) => a.id === id);
+      const targetType = btn.dataset.type || 'app';
+      const list = getListByType(targetType);
+      const item = list.find((a) => a.id === id);
       closeCardContextMenu();
 
-      if (ctx === 'open-lan' && app?.lanUrl) {
-        window.open(app.lanUrl, '_blank', 'noopener,noreferrer');
-      } else if (ctx === 'open-wan' && app?.wanUrl) {
-        window.open(app.wanUrl, '_blank', 'noopener,noreferrer');
+      if (ctx === 'open-lan' && item?.lanUrl) {
+        window.open(item.lanUrl, '_blank', 'noopener,noreferrer');
+      } else if (ctx === 'open-wan' && item?.wanUrl) {
+        window.open(item.wanUrl, '_blank', 'noopener,noreferrer');
       } else if (ctx === 'mode-lan') {
         setNetworkMode('lan');
       } else if (ctx === 'mode-wan') {
         setNetworkMode('wan');
       } else if (ctx === 'mode-auto') {
         setNetworkMode('auto');
-      } else if (ctx === 'edit' && app) {
-        openAppDialog(app);
-      } else if (ctx === 'delete' && app) {
-        state.config.apps = state.config.apps.filter((a) => a.id !== id);
+      } else if (ctx === 'edit' && item) {
+        openAppDialog(item, targetType);
+      } else if (ctx === 'delete' && item) {
+        const idx = list.findIndex((a) => a.id === id);
+        if (idx >= 0) list.splice(idx, 1);
         await saveConfig();
         renderGrid();
-        showToast(`已删除 ${app.name || '应用'}`);
+        showToast(`已删除 ${item.name || ''}`);
       }
     });
 
@@ -757,57 +743,99 @@
     });
     window.addEventListener('scroll', closeCardContextMenu, { passive: true });
 
-    // Desktop right-click on card
-    els.appGrid.addEventListener('contextmenu', (e) => {
-      const card = e.target.closest('.app-card');
-      if (!card) return;
-      const app = state.config.apps.find((a) => a.id === card.dataset.id);
-      if (!app) return;
-      e.preventDefault();
-      openCardContextMenu(app, e.clientX, e.clientY);
-    });
+    function attachGridInteractions(gridEl, targetType) {
+      gridEl.addEventListener('contextmenu', (e) => {
+        const card = e.target.closest('.app-card');
+        if (!card) return;
+        const item = getListByType(targetType).find((a) => a.id === card.dataset.id);
+        if (!item) return;
+        e.preventDefault();
+        openCardContextMenu(item, targetType, e.clientX, e.clientY);
+      });
 
-    // Mobile long-press on card (~450ms)
-    let longPressTimer = null;
-    let pressStart = null;
-    els.appGrid.addEventListener('touchstart', (e) => {
-      if (e.touches.length !== 1) return;
-      const card = e.target.closest('.app-card');
-      if (!card || e.target.closest('[data-action]')) return;
-      const app = state.config.apps.find((a) => a.id === card.dataset.id);
-      if (!app) return;
-      const touch = e.touches[0];
-      pressStart = { x: touch.clientX, y: touch.clientY };
-      clearTimeout(longPressTimer);
-      longPressTimer = setTimeout(() => {
-        state.suppressNextClick = true;
-        openCardContextMenu(app, touch.clientX, touch.clientY);
-      }, 450);
-    }, { passive: true });
-
-    els.appGrid.addEventListener('touchmove', (e) => {
-      if (!longPressTimer || !pressStart || e.touches.length !== 1) return;
-      const touch = e.touches[0];
-      if (Math.hypot(touch.clientX - pressStart.x, touch.clientY - pressStart.y) > 10) {
+      let longPressTimer = null;
+      let pressStart = null;
+      gridEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        const card = e.target.closest('.app-card');
+        if (!card || e.target.closest('[data-action]')) return;
+        const item = getListByType(targetType).find((a) => a.id === card.dataset.id);
+        if (!item) return;
+        const touch = e.touches[0];
+        pressStart = { x: touch.clientX, y: touch.clientY };
         clearTimeout(longPressTimer);
-        longPressTimer = null;
-      }
-    }, { passive: true });
-
-    ['touchend', 'touchcancel'].forEach((evt) => {
-      els.appGrid.addEventListener(evt, () => {
-        clearTimeout(longPressTimer);
-        longPressTimer = null;
+        longPressTimer = setTimeout(() => {
+          state.suppressNextClick = true;
+          openCardContextMenu(item, targetType, touch.clientX, touch.clientY);
+        }, 450);
       }, { passive: true });
-    });
 
-    els.appGrid.addEventListener('click', (e) => {
-      if (state.suppressNextClick) {
+      gridEl.addEventListener('touchmove', (e) => {
+        if (!longPressTimer || !pressStart || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        if (Math.hypot(touch.clientX - pressStart.x, touch.clientY - pressStart.y) > 10) {
+          clearTimeout(longPressTimer);
+          longPressTimer = null;
+        }
+      }, { passive: true });
+
+      ['touchend', 'touchcancel'].forEach((evt) => {
+        gridEl.addEventListener(evt, () => {
+          clearTimeout(longPressTimer);
+          longPressTimer = null;
+        }, { passive: true });
+      });
+
+      gridEl.addEventListener('click', (e) => {
+        if (state.suppressNextClick) {
+          e.preventDefault();
+          e.stopPropagation();
+          state.suppressNextClick = false;
+        }
+      }, true);
+
+      gridEl.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-action]');
+        const list = getListByType(targetType);
+        if (!btn) {
+          if (state.isEditing && e.target.closest('.app-card-link')) {
+            e.preventDefault();
+            const card = e.target.closest('.app-card');
+            const item = list.find((a) => a.id === card?.dataset.id);
+            if (item) openAppDialog(item, targetType);
+          }
+          return;
+        }
+
         e.preventDefault();
         e.stopPropagation();
-        state.suppressNextClick = false;
-      }
-    }, true);
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const idx = list.findIndex((a) => a.id === id);
+        if (idx === -1) return;
+
+        if (action === 'edit') {
+          openAppDialog(list[idx], targetType);
+        } else if (action === 'delete') {
+          const name = list[idx].name || '';
+          list.splice(idx, 1);
+          await saveConfig();
+          renderGrid();
+          showToast(`已删除 ${name}`);
+        } else if (action === 'move-prev' && idx > 0) {
+          [list[idx - 1], list[idx]] = [list[idx], list[idx - 1]];
+          await saveConfig();
+          renderGrid();
+        } else if (action === 'move-next' && idx < list.length - 1) {
+          [list[idx], list[idx + 1]] = [list[idx + 1], list[idx]];
+          await saveConfig();
+          renderGrid();
+        }
+      });
+    }
+
+    attachGridInteractions(els.appGrid, 'app');
+    attachGridInteractions(els.bookmarkBar, 'bookmark');
 
     // Category filter
     els.categoryBar.addEventListener('click', (e) => {
@@ -823,7 +851,8 @@
       renderGrid();
     });
 
-    els.addAppBtn.addEventListener('click', () => openAppDialog(null));
+    els.addAppBtn.addEventListener('click', () => openAppDialog(null, 'app'));
+    els.addBookmarkBtn.addEventListener('click', () => openAppDialog(null, 'bookmark'));
     els.openSettingsBtn.addEventListener('click', openSettingsDialog);
     els.floatingSettingsBtn.addEventListener('click', openSettingsDialog);
     els.floatingModeBtn.addEventListener('click', () => {
@@ -849,115 +878,6 @@
       els.floatingControls.addEventListener(evt, revealFloatingControls, { passive: true });
     });
 
-    // Bookmark Dialog helpers & handlers
-    function updateBmIconVisibility() {
-      const type = els.bmIconType.value;
-      els.bmIconBuiltinGroup.hidden = type !== 'builtin';
-      els.bmIconUrlGroup.hidden = type !== 'url';
-      els.bmIconEmojiGroup.hidden = type !== 'emoji';
-    }
-
-    function openBookmarkDialog(bm = null) {
-      els.bmBuiltinIcon.innerHTML = Object.entries(window.NAS_ICONS)
-        .map(([k, v]) => `<option value="${k}">${escapeHtml(v.label)}</option>`)
-        .join('');
-
-      if (bm) {
-        els.bookmarkDialogTitle.textContent = '编辑书签';
-        els.bmId.value = bm.id;
-        els.bmName.value = bm.name || '';
-        els.bmLanUrl.value = bm.lanUrl || '';
-        els.bmWanUrl.value = bm.wanUrl || '';
-        els.bmIconType.value = bm.iconType || 'builtin';
-        els.bmBuiltinIcon.value = bm.iconType === 'builtin' ? bm.iconValue || 'globe' : 'globe';
-        els.bmIconUrl.value = bm.iconType === 'url' ? bm.iconValue || '' : '';
-        els.bmIconEmoji.value = bm.iconType === 'emoji' ? bm.iconValue || '' : '';
-        els.deleteBookmarkBtn.hidden = false;
-      } else {
-        els.bookmarkDialogTitle.textContent = '添加书签';
-        els.bookmarkForm.reset();
-        els.bmId.value = '';
-        els.bmIconType.value = 'builtin';
-        els.bmBuiltinIcon.value = 'globe';
-        els.deleteBookmarkBtn.hidden = true;
-      }
-      updateBmIconVisibility();
-      els.bookmarkDialog.showModal();
-    }
-
-    els.bmIconType.addEventListener('change', updateBmIconVisibility);
-
-    els.bookmarkBar.addEventListener('click', (e) => {
-      if (e.target.closest('#addBookmarkBtn')) {
-        openBookmarkDialog(null);
-        return;
-      }
-      const item = e.target.closest('.bookmark-item[data-bm-id]');
-      if (!item) return;
-      if (state.isEditing) {
-        e.preventDefault();
-        const bm = (state.config.bookmarks || []).find((b) => b.id === item.dataset.bmId);
-        if (bm) openBookmarkDialog(bm);
-      }
-    });
-
-    els.bookmarkBar.addEventListener('contextmenu', (e) => {
-      const item = e.target.closest('.bookmark-item[data-bm-id]');
-      if (!item) return;
-      e.preventDefault();
-      const bm = (state.config.bookmarks || []).find((b) => b.id === item.dataset.bmId);
-      if (bm) openBookmarkDialog(bm);
-    });
-
-    els.deleteBookmarkBtn.addEventListener('click', async () => {
-      const id = els.bmId.value;
-      if (!id) return;
-      state.config.bookmarks = (state.config.bookmarks || []).filter((b) => b.id !== id);
-      try {
-        await saveConfig();
-        els.bookmarkDialog.close();
-        renderBookmarks();
-        showToast('书签已删除');
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    els.bookmarkForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const iconType = els.bmIconType.value;
-      let iconValue = 'globe';
-      if (iconType === 'builtin') iconValue = els.bmBuiltinIcon.value;
-      else if (iconType === 'url') iconValue = els.bmIconUrl.value.trim();
-      else if (iconType === 'emoji') iconValue = els.bmIconEmoji.value.trim() || '🔖';
-
-      const draft = {
-        id: els.bmId.value || `bm-${Date.now()}`,
-        name: els.bmName.value.trim(),
-        lanUrl: els.bmLanUrl.value.trim(),
-        wanUrl: els.bmWanUrl.value.trim(),
-        iconType,
-        iconValue,
-      };
-      if (!draft.lanUrl && !draft.wanUrl) {
-        showToast('请至少填写内网或公网地址之一');
-        return;
-      }
-      if (!Array.isArray(state.config.bookmarks)) state.config.bookmarks = [];
-      const idx = state.config.bookmarks.findIndex((b) => b.id === els.bmId.value);
-      if (idx >= 0) state.config.bookmarks[idx] = draft;
-      else state.config.bookmarks.push(draft);
-
-      try {
-        await saveConfig();
-        els.bookmarkDialog.close();
-        renderBookmarks();
-        showToast('书签已保存');
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
     els.prevPageBtn.addEventListener('click', () => {
       if (state.currentPage > 1) {
         state.currentPage -= 1;
@@ -971,45 +891,6 @@
     window.matchMedia('(max-width: 640px)').addEventListener('change', () => {
       state.currentPage = 1;
       renderGrid();
-    });
-
-    // Card actions in edit mode
-    els.appGrid.addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-action]');
-      if (!btn) {
-        if (state.isEditing && e.target.closest('.app-card-link')) {
-          e.preventDefault();
-          const card = e.target.closest('.app-card');
-          const app = state.config.apps.find((a) => a.id === card?.dataset.id);
-          if (app) openAppDialog(app);
-        }
-        return;
-      }
-
-      e.preventDefault();
-      e.stopPropagation();
-      const action = btn.dataset.action;
-      const id = btn.dataset.id;
-      const idx = state.config.apps.findIndex((a) => a.id === id);
-      if (idx === -1) return;
-
-      if (action === 'edit') {
-        openAppDialog(state.config.apps[idx]);
-      } else if (action === 'delete') {
-        const name = state.config.apps[idx].name;
-        state.config.apps.splice(idx, 1);
-        await saveConfig();
-        renderGrid();
-        showToast(`已删除 ${name}`);
-      } else if (action === 'move-prev' && idx > 0) {
-        [state.config.apps[idx - 1], state.config.apps[idx]] = [state.config.apps[idx], state.config.apps[idx - 1]];
-        await saveConfig();
-        renderGrid();
-      } else if (action === 'move-next' && idx < state.config.apps.length - 1) {
-        [state.config.apps[idx], state.config.apps[idx + 1]] = [state.config.apps[idx + 1], state.config.apps[idx]];
-        await saveConfig();
-        renderGrid();
-      }
     });
 
     // App form live preview
@@ -1048,31 +929,43 @@
 
     els.deleteAppBtn.addEventListener('click', async () => {
       const id = els.appId.value;
+      const targetType = els.itemTargetType.value || 'app';
       if (!id) return;
-      state.config.apps = state.config.apps.filter((a) => a.id !== id);
+      const list = getListByType(targetType);
+      const idx = list.findIndex((a) => a.id === id);
+      if (idx >= 0) list.splice(idx, 1);
       await saveConfig();
       els.appDialog.close();
       renderGrid();
-      showToast('应用已删除');
+      showToast(targetType === 'bookmark' ? '书签已删除' : '应用已删除');
     });
 
     els.appForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const targetType = els.itemTargetType.value || 'app';
       const draft = getDraftAppFromForm();
+      if (!els.appId.value && targetType === 'bookmark') {
+        draft.id = `bm-${Date.now()}`;
+      }
       if (!draft.lanUrl && !draft.wanUrl) {
         showToast('请至少填写内网地址或公网地址之一');
         return;
       }
-      const existingIdx = state.config.apps.findIndex((a) => a.id === els.appId.value);
+      const list = getListByType(targetType);
+      const existingIdx = list.findIndex((a) => a.id === els.appId.value);
       if (existingIdx >= 0) {
-        state.config.apps[existingIdx] = draft;
+        list[existingIdx] = draft;
       } else {
-        state.config.apps.push(draft);
+        list.push(draft);
       }
-      await saveConfig();
-      els.appDialog.close();
-      renderGrid();
-      showToast('应用已保存');
+      try {
+        await saveConfig();
+        els.appDialog.close();
+        renderGrid();
+        showToast(targetType === 'bookmark' ? '书签已保存' : '应用已保存');
+      } catch (err) {
+        showToast(err.message);
+      }
     });
 
     // Settings form

@@ -51,7 +51,10 @@
     </div>
 
     <section id="bookmarkSection" class="bookmark-section" aria-label="书签栏">
-      <div id="bookmarkBar" class="bookmark-bar"></div>
+      <div id="bookmarkBar" class="app-grid bookmark-grid"></div>
+      <div id="bookmarkActions" class="bookmark-actions" hidden>
+        <button type="button" id="addBookmarkBtn" class="btn btn-ghost btn-sm">+ 添加书签</button>
+      </div>
     </section>
   </div>
 
@@ -69,7 +72,7 @@
   <!-- Card Right-Click / Long-Press Context Menu -->
   <div id="cardContextMenu" class="context-menu" role="menu" hidden></div>
 
-  <!-- Add / Edit App Dialog -->
+  <!-- Add / Edit App or Bookmark Dialog -->
   <dialog id="appDialog" class="modal-dialog" closedby="any" aria-labelledby="appDialogTitle">
     <div class="dialog-header">
       <h1 id="appDialogTitle">添加应用</h1>
@@ -78,6 +81,7 @@
 
     <form id="appForm" class="dialog-form">
       <input type="hidden" id="appId">
+      <input type="hidden" id="itemTargetType" value="app">
 
       <div class="form-row two-col">
         <label class="field">
@@ -339,65 +343,6 @@
         <div class="dialog-actions-right">
           <button type="button" class="btn btn-ghost" data-close-dialog="settingsDialog">取消</button>
           <button type="submit" class="btn btn-primary">保存设置</button>
-        </div>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Add / Edit Bookmark Dialog -->
-  <dialog id="bookmarkDialog" class="modal-dialog" closedby="any" aria-labelledby="bookmarkDialogTitle">
-    <div class="dialog-header">
-      <h1 id="bookmarkDialogTitle">添加书签</h1>
-      <button type="button" class="btn-close" data-close-dialog="bookmarkDialog" aria-label="关闭">&times;</button>
-    </div>
-
-    <form id="bookmarkForm" class="dialog-form">
-      <input type="hidden" id="bmId">
-
-      <label class="field">
-        <span>书签名称 *</span>
-        <input id="bmName" type="text" required placeholder="例如：GitHub" maxlength="30" autofocus>
-      </label>
-
-      <div class="form-row two-col">
-        <label class="field">
-          <span>内网地址 (LAN)</span>
-          <input id="bmLanUrl" type="url" placeholder="http://192.168.1.1">
-        </label>
-        <label class="field">
-          <span>公网地址 (WAN)</span>
-          <input id="bmWanUrl" type="url" placeholder="https://github.com">
-        </label>
-      </div>
-
-      <div class="form-row two-col">
-        <label class="field">
-          <span>图标来源</span>
-          <select id="bmIconType">
-            <option value="builtin">内置图标</option>
-            <option value="url">图片链接</option>
-            <option value="emoji">Emoji / 文字</option>
-          </select>
-        </label>
-        <label id="bmIconBuiltinGroup" class="field">
-          <span>选择内置图标</span>
-          <select id="bmBuiltinIcon"></select>
-        </label>
-        <label id="bmIconUrlGroup" class="field" hidden>
-          <span>图标 URL</span>
-          <input id="bmIconUrl" type="url" placeholder="https://example.com/favicon.ico">
-        </label>
-        <label id="bmIconEmojiGroup" class="field" hidden>
-          <span>Emoji / 字符</span>
-          <input id="bmIconEmoji" type="text" placeholder="🔖" maxlength="4">
-        </label>
-      </div>
-
-      <div class="dialog-actions">
-        <button type="button" id="deleteBookmarkBtn" class="btn btn-danger" hidden>删除</button>
-        <div class="dialog-actions-right">
-          <button type="button" class="btn btn-ghost" data-close-dialog="bookmarkDialog">取消</button>
-          <button type="submit" class="btn btn-primary">保存</button>
         </div>
       </div>
     </form>

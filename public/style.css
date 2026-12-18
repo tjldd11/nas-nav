@@ -188,45 +188,6 @@ body {
   box-shadow: 0 2px 10px rgba(59, 130, 246, 0.35);
 }
 
-/* Search Box */
-.search-box {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 0 1 210px;
-  min-inline-size: 150px;
-}
-
-.search-icon {
-  position: absolute;
-  inset-inline-start: 0.75rem;
-  inline-size: 15px;
-  block-size: 15px;
-  color: var(--text-secondary);
-  pointer-events: none;
-}
-
-.search-box input {
-  inline-size: 100%;
-  padding: 0.42rem 0.75rem 0.42rem 2.1rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--glass-border);
-  background: rgba(0, 0, 0, 0.26);
-  color: var(--text-primary);
-  font-size: 0.85rem;
-  outline: none;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
-}
-
-.search-box input::placeholder {
-  color: var(--text-secondary);
-}
-
-.search-box input:focus {
-  border-color: var(--accent);
-  background: rgba(0, 0, 0, 0.42);
-}
-
 /* Buttons */
 .action-buttons {
   display: inline-flex;
@@ -393,6 +354,8 @@ body {
   color: inherit;
   text-decoration: none;
   text-align: center;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 .app-card.tile-2x1 .app-card-link {
@@ -938,6 +901,75 @@ dialog::backdrop {
   gap: 0.45rem 0.75rem;
 }
 
+/* Context Menu (Right-click / Mobile Long-press) */
+.context-menu {
+  position: fixed;
+  min-inline-size: 186px;
+  max-inline-size: 240px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(15, 20, 32, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.context-menu-header {
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-block-end: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  inline-size: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.context-menu-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.context-menu-item.active {
+  color: #60a5fa;
+  font-weight: 600;
+}
+
+.context-menu-item.danger {
+  color: #fca5a5;
+}
+
+.context-menu-item.danger:hover {
+  background: rgba(239, 68, 68, 0.22);
+}
+
+.context-menu-divider {
+  block-size: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 3px 6px;
+}
+
 /* Toast */
 .toast {
   position: fixed;
@@ -971,11 +1003,6 @@ dialog::backdrop {
   .topbar-controls {
     inline-size: 100%;
     justify-content: space-between;
-  }
-
-  .search-box {
-    order: 3;
-    flex: 1 1 100%;
   }
 
   .app-grid,

@@ -66,6 +66,7 @@
     appColorHex: document.getElementById('appColorHex'),
     appNameColor: document.getElementById('appNameColor'),
     appNameColorCustom: document.getElementById('appNameColorCustom'),
+    appShowName: document.getElementById('appShowName'),
     iconBuiltinGroup: document.getElementById('iconBuiltinGroup'),
     builtinIconGrid: document.getElementById('builtinIconGrid'),
     iconUrlGroup: document.getElementById('iconUrlGroup'),
@@ -358,7 +359,7 @@
     const iconClass = `icon-${effIconSize}`;
     const accent = escapeHtml(item.color || '#3b82f6');
     const nameColorStyle = item.nameColor ? ` --tile-name-color: ${escapeHtml(item.nameColor)};` : '';
-    const hasName = showName && Boolean((item.name || '').trim());
+    const hasName = showName && !item.hideName && Boolean((item.name || '').trim());
     const titleHtml = hasName ? `<span class="app-title">${escapeHtml(item.name)}</span>` : '';
     const descHtml = showDesc && item.desc ? `<span class="app-desc">${escapeHtml(item.desc)}</span>` : '';
     const metaHtml = titleHtml || descHtml ? `<div class="app-meta">${titleHtml}${descHtml}</div>` : '';
@@ -588,6 +589,7 @@
       iconValue,
       color: els.appColor.value,
       nameColor: els.appNameColorCustom.checked ? els.appNameColor.value : '',
+      hideName: !els.appShowName.checked,
     };
   }
 
@@ -600,7 +602,7 @@
     } else {
       els.appPreviewCard.style.removeProperty('--tile-name-color');
     }
-    const titleHtml = draft.name ? `<span class="app-title">${escapeHtml(draft.name)}</span>` : '';
+    const titleHtml = !draft.hideName && draft.name ? `<span class="app-title">${escapeHtml(draft.name)}</span>` : '';
     const descHtml = draft.desc ? `<span class="app-desc">${escapeHtml(draft.desc)}</span>` : '';
     const metaHtml = titleHtml || descHtml ? `<div class="app-meta">${titleHtml}${descHtml}</div>` : '';
     els.appPreviewCard.innerHTML = `
@@ -629,6 +631,7 @@
       els.appIconType.value = app.iconType || 'builtin';
       els.appColor.value = app.color || '#3b82f6';
       els.appColorHex.textContent = els.appColor.value;
+      els.appShowName.checked = !app.hideName;
       els.appNameColorCustom.checked = Boolean(app.nameColor);
       els.appNameColor.value = app.nameColor || state.config?.grid?.nameColor || '#f8fafc';
 
@@ -648,6 +651,7 @@
       els.appIconType.value = 'builtin';
       els.appColor.value = '#3b82f6';
       els.appColorHex.textContent = '#3b82f6';
+      els.appShowName.checked = true;
       els.appNameColorCustom.checked = false;
       els.appNameColor.value = state.config?.grid?.nameColor || '#f8fafc';
       state.selectedBuiltinIcon = 'globe';
@@ -1054,6 +1058,7 @@
       updateAppPreview();
     });
     els.appNameColorCustom.addEventListener('change', updateAppPreview);
+    els.appShowName.addEventListener('change', updateAppPreview);
 
     els.builtinIconGrid.addEventListener('click', (e) => {
       const item = e.target.closest('.builtin-icon-item');

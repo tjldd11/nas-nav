@@ -241,7 +241,7 @@ function readRequestBody(req) {
   });
 }
 
-function serveFile(res, filePath, cacheControl = 'no-cache') {
+function serveFile(res, filePath, cacheControl = 'no-store') {
   fs.readFile(filePath, (err, data) => {
     if (err) {
       if (err.code === 'ENOENT') {
@@ -350,7 +350,7 @@ const server = http.createServer(async (req, res) => {
     if (!resolved.startsWith(PUBLIC_DIR)) {
       return sendJson(res, 403, { error: 'Forbidden' });
     }
-    return serveFile(res, resolved, 'no-cache');
+    return serveFile(res, resolved, 'no-store');
   }
 
   sendJson(res, 405, { error: 'Method not allowed' });

@@ -132,31 +132,13 @@ body {
   -webkit-backdrop-filter: blur(18px) saturate(150%);
 }
 
-.brand {
-  min-inline-size: 0;
-}
-
-.site-title {
-  margin: 0;
-  font-size: clamp(1.15rem, 1rem + 0.6vw, 1.45rem);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-
-.site-subtitle {
-  margin: 0.15rem 0 0;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
 .topbar-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
   flex: 1 1 auto;
-  justify-content: flex-end;
+  justify-content: space-between;
 }
 
 /* LAN/WAN Mode Switch */
@@ -766,14 +748,6 @@ dialog::backdrop {
 /* Visibility Toggles */
 .hide-topbar .topbar {
   display: none;
-}
-
-.hide-title .brand {
-  display: none;
-}
-
-.hide-title .topbar-controls {
-  justify-content: space-between;
 }
 
 .hide-categories .category-bar {

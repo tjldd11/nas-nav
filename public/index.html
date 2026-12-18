@@ -13,11 +13,6 @@
 
   <div class="app-shell">
     <header class="topbar">
-      <div class="brand">
-        <h1 id="siteTitle" class="site-title">NAS 导航</h1>
-        <p id="siteSubtitle" class="site-subtitle">Unraid Home Server</p>
-      </div>
-
       <div class="topbar-controls">
         <div class="mode-switch" role="group" aria-label="访问网络切换">
           <button type="button" class="mode-btn" data-mode="lan">内网</button>
@@ -211,19 +206,8 @@
     <form id="settingsForm" class="dialog-form">
       <div class="form-row two-col">
         <label class="field">
-          <span>主页标题</span>
-          <input id="settingTitle" type="text" maxlength="30" autofocus>
-        </label>
-        <label class="field">
-          <span>副标题</span>
-          <input id="settingSubtitle" type="text" maxlength="50">
-        </label>
-      </div>
-
-      <div class="form-row two-col">
-        <label class="field">
           <span>默认网络模式</span>
-          <select id="settingDefaultMode">
+          <select id="settingDefaultMode" autofocus>
             <option value="auto">自动识别 (内网IP走内网，域名走公网)</option>
             <option value="lan">默认内网 (LAN)</option>
             <option value="wan">默认公网 (WAN)</option>
@@ -323,8 +307,7 @@
       <div class="settings-section">
         <span class="section-title">界面元素显示（取消勾选即隐藏）</span>
         <div class="toggle-grid">
-          <label class="check-label"><input id="settingShowTopbar" type="checkbox" checked><span>顶部 NAS 导航方块</span></label>
-          <label class="check-label"><input id="settingShowTitle" type="checkbox" checked><span>标题栏</span></label>
+          <label class="check-label"><input id="settingShowTopbar" type="checkbox" checked><span>顶部控制栏</span></label>
           <label class="check-label"><input id="settingShowCategories" type="checkbox" checked><span>分类栏</span></label>
           <label class="check-label"><input id="settingShowCardGlass" type="checkbox" checked><span>应用毛玻璃底框</span></label>
           <label class="check-label"><input id="settingShowIconFrame" type="checkbox" checked><span>应用图标内框</span></label>

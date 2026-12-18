@@ -21,8 +21,6 @@
     appShell: document.querySelector('.app-shell'),
     bgLayer: document.getElementById('bgLayer'),
     bgOverlay: document.getElementById('bgOverlay'),
-    siteTitle: document.getElementById('siteTitle'),
-    siteSubtitle: document.getElementById('siteSubtitle'),
     modeButtons: document.querySelectorAll('.mode-btn'),
     editModeBtn: document.getElementById('editModeBtn'),
     editModeLabel: document.getElementById('editModeLabel'),
@@ -82,8 +80,6 @@
     // Settings Dialog
     settingsDialog: document.getElementById('settingsDialog'),
     settingsForm: document.getElementById('settingsForm'),
-    settingTitle: document.getElementById('settingTitle'),
-    settingSubtitle: document.getElementById('settingSubtitle'),
     settingDefaultMode: document.getElementById('settingDefaultMode'),
     settingBgType: document.getElementById('settingBgType'),
     bgPresetGroup: document.getElementById('bgPresetGroup'),
@@ -111,7 +107,6 @@
     settingMobileBgOverlay: document.getElementById('settingMobileBgOverlay'),
     mobileBgOverlayVal: document.getElementById('mobileBgOverlayVal'),
     settingShowTopbar: document.getElementById('settingShowTopbar'),
-    settingShowTitle: document.getElementById('settingShowTitle'),
     settingShowCategories: document.getElementById('settingShowCategories'),
     settingShowCardGlass: document.getElementById('settingShowCardGlass'),
     settingShowIconFrame: document.getElementById('settingShowIconFrame'),
@@ -315,7 +310,6 @@
     const bmLayout = getBookmarkLayout();
 
     els.appShell.classList.toggle('hide-topbar', !vis.topbar);
-    els.appShell.classList.toggle('hide-title', !vis.title);
     els.appShell.classList.toggle('hide-categories', !vis.categories);
     els.appShell.classList.toggle('hide-card-glass', !vis.cardGlass);
     els.appShell.classList.toggle('hide-icon-frame', !vis.iconFrame);
@@ -465,11 +459,6 @@
   function renderGrid() {
     const config = state.config;
     if (!config) return;
-
-    els.siteTitle.textContent = config.title || 'NAS 导航';
-    document.title = config.title || 'NAS 导航';
-    els.siteSubtitle.textContent = config.subtitle || '';
-    els.siteSubtitle.hidden = !config.subtitle;
 
     applyBackground(config.background, config.mobileBackground);
     applyVisibilityAndLayout();
@@ -679,8 +668,6 @@
 
   function openSettingsDialog() {
     const cfg = state.config;
-    els.settingTitle.value = cfg.title || 'NAS 导航';
-    els.settingSubtitle.value = cfg.subtitle || '';
     els.settingDefaultMode.value = cfg.defaultMode || 'auto';
 
     const bg = cfg.background || { type: 'preset', value: 'aurora', blur: 0, overlay: 0.35 };
@@ -719,7 +706,6 @@
 
     const vis = getVisibility(cfg);
     els.settingShowTopbar.checked = vis.topbar;
-    els.settingShowTitle.checked = vis.title;
     els.settingShowCategories.checked = vis.categories;
     els.settingShowCardGlass.checked = vis.cardGlass;
     els.settingShowIconFrame.checked = vis.iconFrame;
@@ -1213,8 +1199,6 @@
       if (mBgType === 'url') mBgValue = els.settingMobileBgUrl.value.trim();
       else if (mBgType === 'upload') mBgValue = state.uploadedMobileBgUrl;
 
-      state.config.title = els.settingTitle.value.trim() || 'NAS 导航';
-      state.config.subtitle = els.settingSubtitle.value.trim();
       state.config.defaultMode = els.settingDefaultMode.value;
       state.config.background = {
         type: bgType,
@@ -1230,7 +1214,6 @@
       };
       state.config.visibility = {
         topbar: els.settingShowTopbar.checked,
-        title: els.settingShowTitle.checked,
         categories: els.settingShowCategories.checked,
         cardGlass: els.settingShowCardGlass.checked,
         iconFrame: els.settingShowIconFrame.checked,

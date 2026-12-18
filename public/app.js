@@ -6,12 +6,15 @@
     modePref: localStorage.getItem(MODE_STORAGE_KEY) || 'auto',
     activeCategory: '全部',
     currentPage: 1,
+    bmCurrentPage: 1,
     isEditing: false,
     suppressNextClick: false,
     uploadedIconUrl: '',
     uploadedBgUrl: '',
+    uploadedMobileBgUrl: '',
     selectedBuiltinIcon: 'globe',
     selectedPresetBg: 'aurora',
+    selectedMobilePresetBg: 'aurora',
   };
 
   const els = {
@@ -33,6 +36,10 @@
     pageIndicator: document.getElementById('pageIndicator'),
     bookmarkSection: document.getElementById('bookmarkSection'),
     bookmarkBar: document.getElementById('bookmarkBar'),
+    bmPaginationBar: document.getElementById('bmPaginationBar'),
+    bmPrevPageBtn: document.getElementById('bmPrevPageBtn'),
+    bmNextPageBtn: document.getElementById('bmNextPageBtn'),
+    bmPageIndicator: document.getElementById('bmPageIndicator'),
     bookmarkActions: document.getElementById('bookmarkActions'),
     addBookmarkBtn: document.getElementById('addBookmarkBtn'),
     floatingControls: document.getElementById('floatingControls'),
@@ -77,7 +84,7 @@
     settingDefaultMode: document.getElementById('settingDefaultMode'),
     settingBgType: document.getElementById('settingBgType'),
     bgPresetGroup: document.getElementById('bgPresetGroup'),
-    presetChips: document.querySelectorAll('.preset-chip'),
+    presetChips: document.querySelectorAll('.preset-chip:not(.mobile-preset-chip)'),
     bgUrlGroup: document.getElementById('bgUrlGroup'),
     settingBgUrl: document.getElementById('settingBgUrl'),
     bgUploadGroup: document.getElementById('bgUploadGroup'),
@@ -87,6 +94,19 @@
     bgBlurVal: document.getElementById('bgBlurVal'),
     settingBgOverlay: document.getElementById('settingBgOverlay'),
     bgOverlayVal: document.getElementById('bgOverlayVal'),
+    settingMobileBgType: document.getElementById('settingMobileBgType'),
+    mobileBgPresetGroup: document.getElementById('mobileBgPresetGroup'),
+    mobilePresetChips: document.querySelectorAll('.mobile-preset-chip'),
+    mobileBgUrlGroup: document.getElementById('mobileBgUrlGroup'),
+    settingMobileBgUrl: document.getElementById('settingMobileBgUrl'),
+    mobileBgUploadGroup: document.getElementById('mobileBgUploadGroup'),
+    settingMobileBgFile: document.getElementById('settingMobileBgFile'),
+    mobileBgUploadStatus: document.getElementById('mobileBgUploadStatus'),
+    mobileBgAdjustGroup: document.getElementById('mobileBgAdjustGroup'),
+    settingMobileBgBlur: document.getElementById('settingMobileBgBlur'),
+    mobileBgBlurVal: document.getElementById('mobileBgBlurVal'),
+    settingMobileBgOverlay: document.getElementById('settingMobileBgOverlay'),
+    mobileBgOverlayVal: document.getElementById('mobileBgOverlayVal'),
     settingShowTopbar: document.getElementById('settingShowTopbar'),
     settingShowTitle: document.getElementById('settingShowTitle'),
     settingShowCategories: document.getElementById('settingShowCategories'),
@@ -97,10 +117,17 @@
     settingShowDesc: document.getElementById('settingShowDesc'),
     settingShowBookmarks: document.getElementById('settingShowBookmarks'),
     settingShowBookmarkIcons: document.getElementById('settingShowBookmarkIcons'),
+    settingShowBookmarkGlass: document.getElementById('settingShowBookmarkGlass'),
+    settingShowBookmarkIconFrame: document.getElementById('settingShowBookmarkIconFrame'),
     settingDesktopCols: document.getElementById('settingDesktopCols'),
     settingDesktopRows: document.getElementById('settingDesktopRows'),
     settingMobileCols: document.getElementById('settingMobileCols'),
     settingMobileRows: document.getElementById('settingMobileRows'),
+    settingBmDesktopCols: document.getElementById('settingBmDesktopCols'),
+    settingBmDesktopRows: document.getElementById('settingBmDesktopRows'),
+    settingBmMobileCols: document.getElementById('settingBmMobileCols'),
+    settingBmMobileRows: document.getElementById('settingBmMobileRows'),
+    settingBmIconSize: document.getElementById('settingBmIconSize'),
     exportConfigBtn: document.getElementById('exportConfigBtn'),
     importConfigFile: document.getElementById('importConfigFile'),
   };
@@ -174,8 +201,11 @@
     return window.NAS_ICONS.globe.svg;
   }
 
-  function applyBackground(bg) {
-    const background = bg || { type: 'preset', value: 'aurora', blur: 0, overlay: 0.35 };
+  function applyBackground(bg, mobileBg) {
+    const isMobile = window.matchMedia('(max-width: 640px)').matches;
+    const useMobile = isMobile && mobileBg && mobileBg.type && mobileBg.type !== 'same';
+    const background = (useMobile ? mobileBg : bg) || { type: 'preset', value: 'aurora', blur: 0, overlay: 0.35 };
+
     els.bgLayer.className = 'bg-layer';
     els.bgLayer.style.backgroundImage = '';
 
@@ -246,6 +276,8 @@
       desc: v.desc !== undefined ? v.desc !== false : legacyShowLabels,
       bookmarks: v.bookmarks !== false,
       bookmarkIcons: v.bookmarkIcons !== false,
+      bookmarkGlass: v.bookmarkGlass !== false,
+      bookmarkIconFrame: v.bookmarkIconFrame !== false,
     };
   }
 
@@ -259,9 +291,21 @@
     };
   }
 
+  function getBookmarkLayout(cfg = state.config) {
+    const l = cfg?.bookmarkLayout || {};
+    return {
+      desktopCols: Number.isFinite(Number(l.desktopCols)) ? Number(l.desktopCols) : 6,
+      desktopRows: Number.isFinite(Number(l.desktopRows)) ? Number(l.desktopRows) : 0,
+      mobileCols: Number.isFinite(Number(l.mobileCols)) && Number(l.mobileCols) > 0 ? Number(l.mobileCols) : 3,
+      mobileRows: Number.isFinite(Number(l.mobileRows)) ? Number(l.mobileRows) : 0,
+      iconSize: l.iconSize || 'inherit',
+    };
+  }
+
   function applyVisibilityAndLayout() {
     const vis = getVisibility();
     const layout = getLayout();
+    const bmLayout = getBookmarkLayout();
 
     els.appShell.classList.toggle('hide-topbar', !vis.topbar);
     els.appShell.classList.toggle('hide-title', !vis.title);
@@ -273,6 +317,8 @@
     els.appShell.classList.toggle('hide-desc', !vis.desc);
     els.appShell.classList.toggle('hide-bookmarks', !vis.bookmarks);
     els.appShell.classList.toggle('hide-bookmark-icons', !vis.bookmarkIcons);
+    els.appShell.classList.toggle('hide-bookmark-glass', !vis.bookmarkGlass);
+    els.appShell.classList.toggle('hide-bookmark-icon-frame', !vis.bookmarkIconFrame);
 
     els.floatingControls.hidden = vis.topbar;
     if (!vis.topbar) {
@@ -282,19 +328,26 @@
 
     if (layout.desktopCols === 0) {
       els.appGrid.classList.add('grid-desktop-auto');
-      els.bookmarkBar.classList.add('grid-desktop-auto');
     } else {
       els.appGrid.classList.remove('grid-desktop-auto');
-      els.bookmarkBar.classList.remove('grid-desktop-auto');
       document.documentElement.style.setProperty('--desktop-cols', String(layout.desktopCols));
     }
     document.documentElement.style.setProperty('--mobile-cols', String(layout.mobileCols));
+
+    if (bmLayout.desktopCols === 0) {
+      els.bookmarkBar.classList.add('grid-desktop-auto');
+    } else {
+      els.bookmarkBar.classList.remove('grid-desktop-auto');
+      document.documentElement.style.setProperty('--bm-desktop-cols', String(bmLayout.desktopCols));
+    }
+    document.documentElement.style.setProperty('--bm-mobile-cols', String(bmLayout.mobileCols));
   }
 
-  function renderCardHtml(item, showName, showDesc) {
+  function renderCardHtml(item, showName, showDesc, iconSizeOverride = 'inherit') {
     const { url, badge } = resolveAppLink(item);
     const tileClass = `tile-${item.tileSize || '1x1'}`;
-    const iconClass = `icon-${item.iconSize || 'md'}`;
+    const effIconSize = iconSizeOverride && iconSizeOverride !== 'inherit' ? iconSizeOverride : (item.iconSize || 'md');
+    const iconClass = `icon-${effIconSize}`;
     const accent = escapeHtml(item.color || '#3b82f6');
     const hasName = showName && Boolean((item.name || '').trim());
     const titleHtml = hasName ? `<span class="app-title">${escapeHtml(item.name)}</span>` : '';
@@ -325,23 +378,14 @@
     `;
   }
 
-  function renderBookmarks() {
-    const bms = state.config?.bookmarks || [];
-    const vis = getVisibility(state.config);
-    els.bookmarkBar.classList.toggle('is-editing', state.isEditing);
-    els.bookmarkActions.hidden = !(state.isEditing || bms.length === 0);
-    els.bookmarkBar.innerHTML = bms.map((bm) => renderCardHtml(bm, vis.name, vis.desc)).join('');
-  }
-
-  function paginateApps(apps) {
+  function paginateItems(items, layout, pageKey, barEl, indicatorEl, prevBtn, nextBtn) {
     const isMobile = window.matchMedia('(max-width: 640px)').matches;
-    const layout = getLayout();
     const cols = isMobile ? layout.mobileCols : (layout.desktopCols || 6);
     const rows = isMobile ? layout.mobileRows : layout.desktopRows;
 
     if (!rows || rows <= 0) {
-      els.paginationBar.hidden = true;
-      return apps;
+      barEl.hidden = true;
+      return items;
     }
 
     const capacity = Math.max(1, cols * rows);
@@ -349,8 +393,8 @@
     let current = [];
     let used = 0;
 
-    for (const app of apps) {
-      const size = app.tileSize || '1x1';
+    for (const item of items) {
+      const size = item.tileSize || '1x1';
       const spanCols = Math.min(size === '2x1' || size === '2x2' ? 2 : 1, cols);
       const spanRows = size === '2x2' ? 2 : 1;
       const weight = spanCols * spanRows;
@@ -360,25 +404,52 @@
         current = [];
         used = 0;
       }
-      current.push(app);
+      current.push(item);
       used += weight;
     }
     if (current.length > 0) pages.push(current);
 
     const totalPages = Math.max(1, pages.length);
-    if (state.currentPage > totalPages) state.currentPage = totalPages;
-    if (state.currentPage < 1) state.currentPage = 1;
+    if (state[pageKey] > totalPages) state[pageKey] = totalPages;
+    if (state[pageKey] < 1) state[pageKey] = 1;
 
     if (totalPages <= 1) {
-      els.paginationBar.hidden = true;
+      barEl.hidden = true;
     } else {
-      els.paginationBar.hidden = false;
-      els.pageIndicator.textContent = `${state.currentPage} / ${totalPages}`;
-      els.prevPageBtn.disabled = state.currentPage <= 1;
-      els.nextPageBtn.disabled = state.currentPage >= totalPages;
+      barEl.hidden = false;
+      indicatorEl.textContent = `${state[pageKey]} / ${totalPages}`;
+      prevBtn.disabled = state[pageKey] <= 1;
+      nextBtn.disabled = state[pageKey] >= totalPages;
     }
 
-    return pages[state.currentPage - 1] || [];
+    return pages[state[pageKey] - 1] || [];
+  }
+
+  function renderBookmarks() {
+    const bms = state.config?.bookmarks || [];
+    const vis = getVisibility(state.config);
+    const bmLayout = getBookmarkLayout(state.config);
+    els.bookmarkBar.classList.toggle('is-editing', state.isEditing);
+    els.bookmarkActions.hidden = !(state.isEditing || bms.length === 0);
+
+    if (bms.length === 0) {
+      els.bmPaginationBar.hidden = true;
+      els.bookmarkBar.innerHTML = '';
+      return;
+    }
+
+    const visibleBms = paginateItems(
+      bms,
+      bmLayout,
+      'bmCurrentPage',
+      els.bmPaginationBar,
+      els.bmPageIndicator,
+      els.bmPrevPageBtn,
+      els.bmNextPageBtn
+    );
+    els.bookmarkBar.innerHTML = visibleBms
+      .map((bm) => renderCardHtml(bm, vis.name, vis.desc, bmLayout.iconSize))
+      .join('');
   }
 
   function renderGrid() {
@@ -390,7 +461,7 @@
     els.siteSubtitle.textContent = config.subtitle || '';
     els.siteSubtitle.hidden = !config.subtitle;
 
-    applyBackground(config.background);
+    applyBackground(config.background, config.mobileBackground);
     applyVisibilityAndLayout();
     renderModeButtons();
     renderCategories();
@@ -418,7 +489,15 @@
       return;
     }
 
-    const visibleApps = paginateApps(filtered);
+    const visibleApps = paginateItems(
+      filtered,
+      getLayout(config),
+      'currentPage',
+      els.paginationBar,
+      els.pageIndicator,
+      els.prevPageBtn,
+      els.nextPageBtn
+    );
     els.appGrid.innerHTML = visibleApps.map((app) => renderCardHtml(app, vis.name, vis.desc)).join('');
   }
 
@@ -567,6 +646,12 @@
     els.bgPresetGroup.hidden = type !== 'preset';
     els.bgUrlGroup.hidden = type !== 'url';
     els.bgUploadGroup.hidden = type !== 'upload';
+
+    const mType = els.settingMobileBgType.value;
+    els.mobileBgPresetGroup.hidden = mType !== 'preset';
+    els.mobileBgUrlGroup.hidden = mType !== 'url';
+    els.mobileBgUploadGroup.hidden = mType !== 'upload';
+    els.mobileBgAdjustGroup.hidden = mType === 'same';
   }
 
   function openSettingsDialog() {
@@ -591,6 +676,24 @@
     els.bgBlurVal.textContent = `${blur}px`;
     els.settingBgOverlay.value = String(overlayPct);
     els.bgOverlayVal.textContent = `${overlayPct}%`;
+
+    const mBg = cfg.mobileBackground || { type: 'same', value: 'aurora', blur: 0, overlay: 0.35 };
+    els.settingMobileBgType.value = mBg.type || 'same';
+    state.selectedMobilePresetBg = mBg.type === 'preset' ? mBg.value || 'aurora' : 'aurora';
+    els.mobilePresetChips.forEach((chip) => {
+      chip.setAttribute('aria-pressed', String(chip.dataset.mobilePreset === state.selectedMobilePresetBg));
+    });
+    els.settingMobileBgUrl.value = mBg.type === 'url' ? mBg.value || '' : '';
+    state.uploadedMobileBgUrl = mBg.type === 'upload' ? mBg.value || '' : '';
+    els.mobileBgUploadStatus.textContent = state.uploadedMobileBgUrl ? '当前已使用上传壁纸' : '';
+
+    const mBlur = Number(mBg.blur) || 0;
+    const mOverlayPct = Math.round((typeof mBg.overlay === 'number' ? mBg.overlay : 0.35) * 100);
+    els.settingMobileBgBlur.value = String(mBlur);
+    els.mobileBgBlurVal.textContent = `${mBlur}px`;
+    els.settingMobileBgOverlay.value = String(mOverlayPct);
+    els.mobileBgOverlayVal.textContent = `${mOverlayPct}%`;
+
     const vis = getVisibility(cfg);
     els.settingShowTopbar.checked = vis.topbar;
     els.settingShowTitle.checked = vis.title;
@@ -602,12 +705,21 @@
     els.settingShowDesc.checked = vis.desc;
     els.settingShowBookmarks.checked = vis.bookmarks;
     els.settingShowBookmarkIcons.checked = vis.bookmarkIcons;
+    els.settingShowBookmarkGlass.checked = vis.bookmarkGlass;
+    els.settingShowBookmarkIconFrame.checked = vis.bookmarkIconFrame;
 
     const layout = getLayout(cfg);
     els.settingDesktopCols.value = String(layout.desktopCols);
     els.settingDesktopRows.value = String(layout.desktopRows);
     els.settingMobileCols.value = String(layout.mobileCols);
     els.settingMobileRows.value = String(layout.mobileRows);
+
+    const bmLayout = getBookmarkLayout(cfg);
+    els.settingBmDesktopCols.value = String(bmLayout.desktopCols);
+    els.settingBmDesktopRows.value = String(bmLayout.desktopRows);
+    els.settingBmMobileCols.value = String(bmLayout.mobileCols);
+    els.settingBmMobileRows.value = String(bmLayout.mobileRows);
+    els.settingBmIconSize.value = bmLayout.iconSize || 'inherit';
 
     updateBgSourceVisibility();
     els.settingsDialog.showModal();
@@ -888,8 +1000,19 @@
       state.currentPage += 1;
       renderGrid();
     });
+    els.bmPrevPageBtn.addEventListener('click', () => {
+      if (state.bmCurrentPage > 1) {
+        state.bmCurrentPage -= 1;
+        renderBookmarks();
+      }
+    });
+    els.bmNextPageBtn.addEventListener('click', () => {
+      state.bmCurrentPage += 1;
+      renderBookmarks();
+    });
     window.matchMedia('(max-width: 640px)').addEventListener('change', () => {
       state.currentPage = 1;
+      state.bmCurrentPage = 1;
       renderGrid();
     });
 
@@ -970,6 +1093,8 @@
 
     // Settings form
     els.settingBgType.addEventListener('change', updateBgSourceVisibility);
+    els.settingMobileBgType.addEventListener('change', updateBgSourceVisibility);
+
     els.presetChips.forEach((chip) => {
       chip.addEventListener('click', () => {
         state.selectedPresetBg = chip.dataset.preset;
@@ -979,7 +1104,14 @@
           value: state.selectedPresetBg,
           blur: Number(els.settingBgBlur.value),
           overlay: Number(els.settingBgOverlay.value) / 100,
-        });
+        }, state.config.mobileBackground);
+      });
+    });
+
+    els.mobilePresetChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        state.selectedMobilePresetBg = chip.dataset.mobilePreset;
+        els.mobilePresetChips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
       });
     });
 
@@ -995,9 +1127,21 @@
           value: state.uploadedBgUrl,
           blur: Number(els.settingBgBlur.value),
           overlay: Number(els.settingBgOverlay.value) / 100,
-        });
+        }, state.config.mobileBackground);
       } catch (err) {
         els.bgUploadStatus.textContent = err.message;
+      }
+    });
+
+    els.settingMobileBgFile.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      els.mobileBgUploadStatus.textContent = '上传中...';
+      try {
+        state.uploadedMobileBgUrl = await uploadImageFile(file);
+        els.mobileBgUploadStatus.textContent = '上传成功';
+      } catch (err) {
+        els.mobileBgUploadStatus.textContent = err.message;
       }
     });
 
@@ -1011,12 +1155,25 @@
       document.documentElement.style.setProperty('--bg-overlay', String(Number(els.settingBgOverlay.value) / 100));
     });
 
+    els.settingMobileBgBlur.addEventListener('input', () => {
+      els.mobileBgBlurVal.textContent = `${els.settingMobileBgBlur.value}px`;
+    });
+
+    els.settingMobileBgOverlay.addEventListener('input', () => {
+      els.mobileBgOverlayVal.textContent = `${els.settingMobileBgOverlay.value}%`;
+    });
+
     els.settingsForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const bgType = els.settingBgType.value;
       let bgValue = state.selectedPresetBg;
       if (bgType === 'url') bgValue = els.settingBgUrl.value.trim();
       else if (bgType === 'upload') bgValue = state.uploadedBgUrl;
+
+      const mBgType = els.settingMobileBgType.value;
+      let mBgValue = state.selectedMobilePresetBg;
+      if (mBgType === 'url') mBgValue = els.settingMobileBgUrl.value.trim();
+      else if (mBgType === 'upload') mBgValue = state.uploadedMobileBgUrl;
 
       state.config.title = els.settingTitle.value.trim() || 'NAS 导航';
       state.config.subtitle = els.settingSubtitle.value.trim();
@@ -1026,6 +1183,12 @@
         value: bgValue,
         blur: Number(els.settingBgBlur.value) || 0,
         overlay: Number(els.settingBgOverlay.value) / 100,
+      };
+      state.config.mobileBackground = {
+        type: mBgType,
+        value: mBgValue,
+        blur: Number(els.settingMobileBgBlur.value) || 0,
+        overlay: Number(els.settingMobileBgOverlay.value) / 100,
       };
       state.config.visibility = {
         topbar: els.settingShowTopbar.checked,
@@ -1038,6 +1201,8 @@
         desc: els.settingShowDesc.checked,
         bookmarks: els.settingShowBookmarks.checked,
         bookmarkIcons: els.settingShowBookmarkIcons.checked,
+        bookmarkGlass: els.settingShowBookmarkGlass.checked,
+        bookmarkIconFrame: els.settingShowBookmarkIconFrame.checked,
       };
       state.config.layout = {
         desktopCols: Number(els.settingDesktopCols.value),
@@ -1045,11 +1210,19 @@
         mobileCols: Number(els.settingMobileCols.value),
         mobileRows: Number(els.settingMobileRows.value),
       };
+      state.config.bookmarkLayout = {
+        desktopCols: Number(els.settingBmDesktopCols.value),
+        desktopRows: Number(els.settingBmDesktopRows.value),
+        mobileCols: Number(els.settingBmMobileCols.value),
+        mobileRows: Number(els.settingBmMobileRows.value),
+        iconSize: els.settingBmIconSize.value,
+      };
       state.config.grid = {
         ...(state.config.grid || {}),
         showLabels: els.settingShowDesc.checked,
       };
       state.currentPage = 1;
+      state.bmCurrentPage = 1;
 
       try {
         await saveConfig();

@@ -47,6 +47,12 @@ function getDefaultConfig() {
       blur: 0,
       overlay: 0.35,
     },
+    mobileBackground: {
+      type: 'same', // 'same' | 'preset' | 'url' | 'upload'
+      value: 'aurora',
+      blur: 0,
+      overlay: 0.35,
+    },
     grid: {
       showLabels: true,
       showModeBadge: true,
@@ -62,12 +68,21 @@ function getDefaultConfig() {
       desc: true,
       bookmarks: true,
       bookmarkIcons: true,
+      bookmarkGlass: true,
+      bookmarkIconFrame: true,
     },
     layout: {
       desktopCols: 6,
       desktopRows: 0,
       mobileCols: 3,
       mobileRows: 0,
+    },
+    bookmarkLayout: {
+      desktopCols: 6,
+      desktopRows: 0,
+      mobileCols: 3,
+      mobileRows: 0,
+      iconSize: 'inherit',
     },
     apps: [
       {

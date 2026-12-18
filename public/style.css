@@ -4,6 +4,8 @@
   --bg-overlay: 0.35;
   --desktop-cols: 6;
   --mobile-cols: 3;
+  --bm-desktop-cols: 6;
+  --bm-mobile-cols: 3;
   --glass-bg: rgba(20, 24, 34, 0.56);
   --glass-bg-hover: rgba(30, 36, 52, 0.74);
   --glass-border: rgba(255, 255, 255, 0.14);
@@ -776,35 +778,35 @@ dialog::backdrop {
   display: none;
 }
 
-.hide-card-glass .app-card {
+.hide-card-glass #appGrid .app-card {
   background: transparent;
   border-color: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
-.hide-card-glass .app-card:hover {
+.hide-card-glass #appGrid .app-card:hover {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.14);
   box-shadow: none;
 }
 
-.hide-icon-frame .app-icon-wrap {
+.hide-icon-frame #appGrid .app-icon-wrap {
   background: transparent;
   border-color: transparent;
 }
 
-.hide-icon-frame .app-icon-wrap img {
+.hide-icon-frame #appGrid .app-icon-wrap img {
   inline-size: 92%;
   block-size: 92%;
 }
 
-.hide-icon-frame .app-icon-wrap svg {
+.hide-icon-frame #appGrid .app-icon-wrap svg {
   inline-size: 80%;
   block-size: 80%;
 }
 
-.hide-icon .app-icon-wrap {
+.hide-icon #appGrid .app-icon-wrap {
   display: none;
 }
 
@@ -838,12 +840,20 @@ dialog::backdrop {
   text-align: center;
 }
 
-/* Bookmark Bar (Unified with App Grid) */
+/* Bookmark Bar (Unified with App Grid, Independent Columns & Glass Toggles) */
 .bookmark-section {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   margin-block-start: 0.25rem;
+}
+
+.bookmark-grid {
+  grid-template-columns: repeat(var(--bm-desktop-cols, 6), minmax(0, 1fr));
+}
+
+.bookmark-grid.grid-desktop-auto {
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
 }
 
 .hide-bookmarks .bookmark-section {
@@ -852,6 +862,34 @@ dialog::backdrop {
 
 .hide-bookmark-icons .bookmark-grid .app-icon-wrap {
   display: none;
+}
+
+.hide-bookmark-glass #bookmarkBar .app-card {
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.hide-bookmark-glass #bookmarkBar .app-card:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+}
+
+.hide-bookmark-icon-frame #bookmarkBar .app-icon-wrap {
+  background: transparent;
+  border-color: transparent;
+}
+
+.hide-bookmark-icon-frame #bookmarkBar .app-icon-wrap img {
+  inline-size: 92%;
+  block-size: 92%;
+}
+
+.hide-bookmark-icon-frame #bookmarkBar .app-icon-wrap svg {
+  inline-size: 80%;
+  block-size: 80%;
 }
 
 .bookmark-actions {
@@ -1035,6 +1073,11 @@ dialog::backdrop {
     gap: 10px;
   }
 
+  .bookmark-grid,
+  .bookmark-grid.grid-desktop-auto {
+    grid-template-columns: repeat(var(--bm-mobile-cols, 3), minmax(0, 1fr));
+  }
+
   .app-card.tile-2x1 {
     grid-column: span min(2, var(--mobile-cols, 3));
   }
@@ -1042,6 +1085,11 @@ dialog::backdrop {
   .app-card.tile-2x2 {
     grid-column: span min(2, var(--mobile-cols, 3));
     grid-row: span 2;
+  }
+
+  .bookmark-grid .app-card.tile-2x1,
+  .bookmark-grid .app-card.tile-2x2 {
+    grid-column: span min(2, var(--bm-mobile-cols, 3));
   }
 
   .app-card.icon-md .app-icon-wrap { inline-size: 42px; block-size: 42px; }

@@ -52,6 +52,11 @@
 
     <section id="bookmarkSection" class="bookmark-section" aria-label="书签栏">
       <div id="bookmarkBar" class="app-grid bookmark-grid"></div>
+      <div id="bmPaginationBar" class="pagination-bar" hidden>
+        <button type="button" id="bmPrevPageBtn" class="btn btn-ghost btn-sm" aria-label="书签上一页">‹ 上一页</button>
+        <span id="bmPageIndicator" class="page-indicator">1 / 1</span>
+        <button type="button" id="bmNextPageBtn" class="btn btn-ghost btn-sm" aria-label="书签下一页">下一页 ›</button>
+      </div>
       <div id="bookmarkActions" class="bookmark-actions" hidden>
         <button type="button" id="addBookmarkBtn" class="btn btn-ghost btn-sm">+ 添加书签</button>
       </div>
@@ -216,7 +221,7 @@
           </select>
         </label>
         <label class="field">
-          <span>背景图来源</span>
+          <span>电脑横版壁纸来源</span>
           <select id="settingBgType">
             <option value="preset">内置渐变</option>
             <option value="url">自定义图片链接</option>
@@ -226,7 +231,7 @@
       </div>
 
       <div id="bgPresetGroup" class="field">
-        <span>选择内置背景</span>
+        <span>选择电脑端内置背景</span>
         <div class="preset-grid">
           <button type="button" class="preset-chip" data-preset="aurora">极光深蓝</button>
           <button type="button" class="preset-chip" data-preset="midnight">深邃夜空</button>
@@ -236,12 +241,12 @@
       </div>
 
       <div id="bgUrlGroup" class="field" hidden>
-        <span>壁纸图片 URL</span>
-        <input id="settingBgUrl" type="url" placeholder="https://example.com/wallpaper.jpg">
+        <span>电脑端壁纸图片 URL</span>
+        <input id="settingBgUrl" type="url" placeholder="https://example.com/desktop-wallpaper.jpg">
       </div>
 
       <div id="bgUploadGroup" class="field" hidden>
-        <span>上传壁纸 (最大 10MB)</span>
+        <span>上传电脑端壁纸 (最大 10MB)</span>
         <div class="upload-row">
           <input id="settingBgFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
           <span id="bgUploadStatus" class="hint-text"></span>
@@ -250,13 +255,60 @@
 
       <div class="form-row two-col">
         <label class="field">
-          <span>背景模糊: <strong id="bgBlurVal">0px</strong></span>
+          <span>电脑端背景模糊: <strong id="bgBlurVal">0px</strong></span>
           <input id="settingBgBlur" type="range" min="0" max="24" step="1" value="0">
         </label>
         <label class="field">
-          <span>遮罩暗度: <strong id="bgOverlayVal">35%</strong></span>
+          <span>电脑端遮罩暗度: <strong id="bgOverlayVal">35%</strong></span>
           <input id="settingBgOverlay" type="range" min="0" max="80" step="5" value="35">
         </label>
+      </div>
+
+      <div class="settings-section">
+        <span class="section-title">手机竖版壁纸（可独立设置）</span>
+        <label class="field">
+          <span>手机竖版壁纸来源</span>
+          <select id="settingMobileBgType">
+            <option value="same">同电脑端</option>
+            <option value="preset">内置渐变</option>
+            <option value="url">自定义图片链接</option>
+            <option value="upload">上传本地壁纸</option>
+          </select>
+        </label>
+
+        <div id="mobileBgPresetGroup" class="field" hidden>
+          <span>选择手机端内置背景</span>
+          <div class="preset-grid">
+            <button type="button" class="preset-chip mobile-preset-chip" data-mobile-preset="aurora">极光深蓝</button>
+            <button type="button" class="preset-chip mobile-preset-chip" data-mobile-preset="midnight">深邃夜空</button>
+            <button type="button" class="preset-chip mobile-preset-chip" data-mobile-preset="sunset">暖阳暮色</button>
+            <button type="button" class="preset-chip mobile-preset-chip" data-mobile-preset="obsidian">极简纯黑</button>
+          </div>
+        </div>
+
+        <div id="mobileBgUrlGroup" class="field" hidden>
+          <span>手机端壁纸图片 URL</span>
+          <input id="settingMobileBgUrl" type="url" placeholder="https://example.com/mobile-wallpaper.jpg">
+        </div>
+
+        <div id="mobileBgUploadGroup" class="field" hidden>
+          <span>上传手机端壁纸 (最大 10MB)</span>
+          <div class="upload-row">
+            <input id="settingMobileBgFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+            <span id="mobileBgUploadStatus" class="hint-text"></span>
+          </div>
+        </div>
+
+        <div id="mobileBgAdjustGroup" class="form-row two-col" hidden>
+          <label class="field">
+            <span>手机端背景模糊: <strong id="mobileBgBlurVal">0px</strong></span>
+            <input id="settingMobileBgBlur" type="range" min="0" max="24" step="1" value="0">
+          </label>
+          <label class="field">
+            <span>手机端遮罩暗度: <strong id="mobileBgOverlayVal">35%</strong></span>
+            <input id="settingMobileBgOverlay" type="range" min="0" max="80" step="5" value="35">
+          </label>
+        </div>
       </div>
 
       <div class="settings-section">
@@ -265,18 +317,20 @@
           <label class="check-label"><input id="settingShowTopbar" type="checkbox" checked><span>顶部 NAS 导航方块</span></label>
           <label class="check-label"><input id="settingShowTitle" type="checkbox" checked><span>标题栏</span></label>
           <label class="check-label"><input id="settingShowCategories" type="checkbox" checked><span>分类栏</span></label>
-          <label class="check-label"><input id="settingShowCardGlass" type="checkbox" checked><span>图标毛玻璃底框</span></label>
-          <label class="check-label"><input id="settingShowIconFrame" type="checkbox" checked><span>图标内框</span></label>
+          <label class="check-label"><input id="settingShowCardGlass" type="checkbox" checked><span>应用毛玻璃底框</span></label>
+          <label class="check-label"><input id="settingShowIconFrame" type="checkbox" checked><span>应用图标内框</span></label>
           <label class="check-label"><input id="settingShowIcon" type="checkbox" checked><span>应用图标</span></label>
           <label class="check-label"><input id="settingShowName" type="checkbox" checked><span>应用名称</span></label>
           <label class="check-label"><input id="settingShowDesc" type="checkbox" checked><span>描述与角标</span></label>
           <label class="check-label"><input id="settingShowBookmarks" type="checkbox" checked><span>书签栏</span></label>
           <label class="check-label"><input id="settingShowBookmarkIcons" type="checkbox" checked><span>书签图标</span></label>
+          <label class="check-label"><input id="settingShowBookmarkGlass" type="checkbox" checked><span>书签毛玻璃底框</span></label>
+          <label class="check-label"><input id="settingShowBookmarkIconFrame" type="checkbox" checked><span>书签图标内框</span></label>
         </div>
       </div>
 
       <div class="settings-section">
-        <span class="section-title">页面布局（电脑端 / 手机端几行几列）</span>
+        <span class="section-title">应用栏布局（电脑端 / 手机端几行几列）</span>
         <div class="form-row two-col">
           <label class="field">
             <span>电脑端列数</span>
@@ -328,6 +382,71 @@
             </select>
           </label>
         </div>
+      </div>
+
+      <div class="settings-section">
+        <span class="section-title">书签栏布局（几行几列与全局图标大小）</span>
+        <div class="form-row two-col">
+          <label class="field">
+            <span>书签电脑端列数</span>
+            <select id="settingBmDesktopCols">
+              <option value="0">自动填充</option>
+              <option value="3">3 列</option>
+              <option value="4">4 列</option>
+              <option value="5">5 列</option>
+              <option value="6" selected>6 列</option>
+              <option value="7">7 列</option>
+              <option value="8">8 列</option>
+              <option value="10">10 列</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>书签电脑端每页行数</span>
+            <select id="settingBmDesktopRows">
+              <option value="0" selected>不限（滚动）</option>
+              <option value="1">1 行</option>
+              <option value="2">2 行</option>
+              <option value="3">3 行</option>
+              <option value="4">4 行</option>
+              <option value="5">5 行</option>
+              <option value="6">6 行</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row two-col">
+          <label class="field">
+            <span>书签手机端列数</span>
+            <select id="settingBmMobileCols">
+              <option value="2">2 列</option>
+              <option value="3" selected>3 列</option>
+              <option value="4">4 列</option>
+              <option value="5">5 列</option>
+              <option value="6">6 列</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>书签手机端每页行数</span>
+            <select id="settingBmMobileRows">
+              <option value="0" selected>不限（滚动）</option>
+              <option value="1">1 行</option>
+              <option value="2">2 行</option>
+              <option value="3">3 行</option>
+              <option value="4">4 行</option>
+              <option value="5">5 行</option>
+              <option value="6">6 行</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>书签统一图标大小</span>
+          <select id="settingBmIconSize">
+            <option value="inherit" selected>跟随单个书签设置</option>
+            <option value="sm">统一小</option>
+            <option value="md">统一中</option>
+            <option value="lg">统一大</option>
+            <option value="xl">统一特大</option>
+          </select>
+        </label>
       </div>
 
       <div class="backup-row">

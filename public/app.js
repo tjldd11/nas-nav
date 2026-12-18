@@ -119,6 +119,7 @@
     settingShowDesc: document.getElementById('settingShowDesc'),
     settingShowBookmarks: document.getElementById('settingShowBookmarks'),
     settingShowBookmarkIcons: document.getElementById('settingShowBookmarkIcons'),
+    settingShowBookmarkNames: document.getElementById('settingShowBookmarkNames'),
     settingShowBookmarkGlass: document.getElementById('settingShowBookmarkGlass'),
     settingShowBookmarkIconFrame: document.getElementById('settingShowBookmarkIconFrame'),
     settingNameColor: document.getElementById('settingNameColor'),
@@ -280,6 +281,7 @@
       desc: v.desc !== undefined ? v.desc !== false : legacyShowLabels,
       bookmarks: v.bookmarks !== false,
       bookmarkIcons: v.bookmarkIcons !== false,
+      bookmarkNames: v.bookmarkNames !== false,
       bookmarkGlass: v.bookmarkGlass !== false,
       bookmarkIconFrame: v.bookmarkIconFrame !== false,
     };
@@ -321,6 +323,7 @@
     els.appShell.classList.toggle('hide-desc', !vis.desc);
     els.appShell.classList.toggle('hide-bookmarks', !vis.bookmarks);
     els.appShell.classList.toggle('hide-bookmark-icons', !vis.bookmarkIcons);
+    els.appShell.classList.toggle('hide-bookmark-names', !vis.bookmarkNames);
     els.appShell.classList.toggle('hide-bookmark-glass', !vis.bookmarkGlass);
     els.appShell.classList.toggle('hide-bookmark-icon-frame', !vis.bookmarkIconFrame);
 
@@ -454,7 +457,7 @@
       els.bmNextPageBtn
     );
     els.bookmarkBar.innerHTML = visibleBms
-      .map((bm) => renderCardHtml(bm, vis.name, vis.desc, bmLayout.iconSize))
+      .map((bm) => renderCardHtml(bm, vis.bookmarkNames, vis.desc, bmLayout.iconSize))
       .join('');
   }
 
@@ -721,6 +724,7 @@
     els.settingShowDesc.checked = vis.desc;
     els.settingShowBookmarks.checked = vis.bookmarks;
     els.settingShowBookmarkIcons.checked = vis.bookmarkIcons;
+    els.settingShowBookmarkNames.checked = vis.bookmarkNames;
     els.settingShowBookmarkGlass.checked = vis.bookmarkGlass;
     els.settingShowBookmarkIconFrame.checked = vis.bookmarkIconFrame;
     const globalNameColor = cfg.grid?.nameColor || '#f8fafc';
@@ -1230,6 +1234,7 @@
         desc: els.settingShowDesc.checked,
         bookmarks: els.settingShowBookmarks.checked,
         bookmarkIcons: els.settingShowBookmarkIcons.checked,
+        bookmarkNames: els.settingShowBookmarkNames.checked,
         bookmarkGlass: els.settingShowBookmarkGlass.checked,
         bookmarkIconFrame: els.settingShowBookmarkIconFrame.checked,
       };

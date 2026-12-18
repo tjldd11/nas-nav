@@ -69,6 +69,7 @@ function getDefaultConfig() {
       desc: true,
       bookmarks: true,
       bookmarkIcons: true,
+      bookmarkNames: true,
       bookmarkGlass: true,
       bookmarkIconFrame: true,
     },

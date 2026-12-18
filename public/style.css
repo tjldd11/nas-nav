@@ -812,7 +812,7 @@ dialog::backdrop {
   display: none;
 }
 
-.hide-name .app-title {
+.hide-name #appGrid .app-title {
   display: none;
 }
 
@@ -863,6 +863,10 @@ dialog::backdrop {
 }
 
 .hide-bookmark-icons .bookmark-grid .app-icon-wrap {
+  display: none;
+}
+
+.hide-bookmark-names #bookmarkBar .app-title {
   display: none;
 }
 

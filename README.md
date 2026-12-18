@@ -10,32 +10,27 @@
 
 ---
 
-## Unraid 部署方式
+## Unraid 部署方式（支持版本显示「最新」与在线更新）
 
-### 方式一：在 Unraid 终端构建并运行（推荐）
-
-1. 将 `nas-nav` 目录上传到 Unraid（例如 `/mnt/user/appdata/nas-nav-src`）。
-2. 在 Unraid WebUI 右上角打开 **Terminal**，构建镜像：
+1. 在 Unraid WebUI 右上角打开 **Terminal**，直接拉取镜像并运行：
 
 ```bash
-cd /mnt/user/appdata/nas-nav-src
-docker build -t nas-nav:latest .
-```
+docker pull ghcr.io/tjldd11/nas-nav:latest
 
-3. 运行容器（持久化目录映射到 `/mnt/user/appdata/nas-nav`）：
-
-```bash
 docker run -d \
   --name nas-nav \
   --restart unless-stopped \
   -p 3000:3000 \
   -v /mnt/user/appdata/nas-nav:/app/data \
-  nas-nav:latest
+  ghcr.io/tjldd11/nas-nav:latest
 ```
 
-4. 浏览器访问 `http://<你的Unraid_IP>:3000` 即可使用。
+2. 浏览器访问 `http://<你的Unraid_IP>:3000` 即可使用。
 
-> 提示：你也可以将 `unraid-template.xml` 复制到 `/boot/config/plugins/dockerMan/templates-user/my-nas-nav.xml`，之后即可在 Unraid Docker 页面的「Add Container -> Template」中直接选择并管理容器（含 WebUI 快捷入口）。
+> **为什么以前显示「不可用」？**
+> Unraid 的「版本：最新 / 更新可用」是通过对比远程仓库（GHCR / Docker Hub）的镜像摘要来判断的；本地 `docker build` 的镜像没有关联远程仓库，所以会显示「不可用」。改用 `ghcr.io/tjldd11/nas-nav:latest` 后，Unraid 即可正常显示 **最新** 并在代码更新后支持一键 **应用更新**。
+>
+> 提示：你也可以将 [unraid-template.xml](unraid-template.xml) 复制到 `/boot/config/plugins/dockerMan/templates-user/my-nas-nav.xml`，即可在 Unraid Docker 页面的「Add Container -> Template」中直接管理。
 
 ### 方式二：Docker Compose
 

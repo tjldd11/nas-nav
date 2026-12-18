@@ -1,5 +1,8 @@
 FROM node:22-alpine
 
+LABEL org.opencontainers.image.source="https://github.com/tjldd11/nas-nav" \
+      org.opencontainers.image.description="Lightweight NAS & Unraid Docker navigation homepage"
+
 WORKDIR /app
 
 ENV NODE_ENV=production \

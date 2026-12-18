@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <Container version="2">
   <Name>nas-nav</Name>
-  <Repository>nas-nav:latest</Repository>
-  <Registry/>
+  <Repository>ghcr.io/tjldd11/nas-nav:latest</Repository>
+  <Registry>https://ghcr.io/tjldd11/nas-nav</Registry>
   <Network>bridge</Network>
   <Privileged>false</Privileged>
   <Support/>

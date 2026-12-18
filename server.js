@@ -56,6 +56,7 @@ function getDefaultConfig() {
     grid: {
       showLabels: true,
       showModeBadge: true,
+      nameColor: '#f8fafc',
     },
     visibility: {
       topbar: true,
@@ -273,6 +274,19 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && pathname === '/api/config') {
     return sendJson(res, 200, readConfig());
+  }
+
+  if (req.method === 'GET' && pathname === '/api/export') {
+    const body = JSON.stringify(readConfig(), null, 2);
+    const date = new Date().toISOString().slice(0, 10);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Length': Buffer.byteLength(body),
+      'Content-Disposition': `attachment; filename="nas-nav-config-${date}.json"`,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return res.end(body);
   }
 
   if ((req.method === 'PUT' || req.method === 'POST') && pathname === '/api/config') {

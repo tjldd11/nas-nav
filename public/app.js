@@ -64,6 +64,8 @@
     appIconType: document.getElementById('appIconType'),
     appColor: document.getElementById('appColor'),
     appColorHex: document.getElementById('appColorHex'),
+    appNameColor: document.getElementById('appNameColor'),
+    appNameColorCustom: document.getElementById('appNameColorCustom'),
     iconBuiltinGroup: document.getElementById('iconBuiltinGroup'),
     builtinIconGrid: document.getElementById('builtinIconGrid'),
     iconUrlGroup: document.getElementById('iconUrlGroup'),
@@ -119,6 +121,8 @@
     settingShowBookmarkIcons: document.getElementById('settingShowBookmarkIcons'),
     settingShowBookmarkGlass: document.getElementById('settingShowBookmarkGlass'),
     settingShowBookmarkIconFrame: document.getElementById('settingShowBookmarkIconFrame'),
+    settingNameColor: document.getElementById('settingNameColor'),
+    settingNameColorHex: document.getElementById('settingNameColorHex'),
     settingDesktopCols: document.getElementById('settingDesktopCols'),
     settingDesktopRows: document.getElementById('settingDesktopRows'),
     settingMobileCols: document.getElementById('settingMobileCols'),
@@ -341,6 +345,7 @@
       document.documentElement.style.setProperty('--bm-desktop-cols', String(bmLayout.desktopCols));
     }
     document.documentElement.style.setProperty('--bm-mobile-cols', String(bmLayout.mobileCols));
+    document.documentElement.style.setProperty('--name-color', state.config?.grid?.nameColor || '#f8fafc');
   }
 
   function renderCardHtml(item, showName, showDesc, iconSizeOverride = 'inherit') {
@@ -349,6 +354,7 @@
     const effIconSize = iconSizeOverride && iconSizeOverride !== 'inherit' ? iconSizeOverride : (item.iconSize || 'md');
     const iconClass = `icon-${effIconSize}`;
     const accent = escapeHtml(item.color || '#3b82f6');
+    const nameColorStyle = item.nameColor ? ` --tile-name-color: ${escapeHtml(item.nameColor)};` : '';
     const hasName = showName && Boolean((item.name || '').trim());
     const titleHtml = hasName ? `<span class="app-title">${escapeHtml(item.name)}</span>` : '';
     const descHtml = showDesc && item.desc ? `<span class="app-desc">${escapeHtml(item.desc)}</span>` : '';
@@ -356,7 +362,7 @@
     const badgeHtml = showDesc && badge ? `<span class="net-badge">${escapeHtml(badge)}</span>` : '';
 
     return `
-      <article class="app-card ${tileClass} ${iconClass}" data-id="${escapeHtml(item.id)}" style="--tile-accent: ${accent}">
+      <article class="app-card ${tileClass} ${iconClass}" data-id="${escapeHtml(item.id)}" style="--tile-accent: ${accent};${nameColorStyle}">
         <div class="card-edit-bar">
           <div>
             <button type="button" class="mini-btn" data-action="move-prev" data-id="${escapeHtml(item.id)}" aria-label="前移">◀</button>
@@ -578,6 +584,7 @@
       iconType,
       iconValue,
       color: els.appColor.value,
+      nameColor: els.appNameColorCustom.checked ? els.appNameColor.value : '',
     };
   }
 
@@ -585,6 +592,11 @@
     const draft = getDraftAppFromForm();
     els.appPreviewCard.className = `app-card preview-card tile-${draft.tileSize} icon-${draft.iconSize}`;
     els.appPreviewCard.style.setProperty('--tile-accent', draft.color);
+    if (draft.nameColor) {
+      els.appPreviewCard.style.setProperty('--tile-name-color', draft.nameColor);
+    } else {
+      els.appPreviewCard.style.removeProperty('--tile-name-color');
+    }
     const titleHtml = draft.name ? `<span class="app-title">${escapeHtml(draft.name)}</span>` : '';
     const descHtml = draft.desc ? `<span class="app-desc">${escapeHtml(draft.desc)}</span>` : '';
     const metaHtml = titleHtml || descHtml ? `<div class="app-meta">${titleHtml}${descHtml}</div>` : '';
@@ -614,6 +626,8 @@
       els.appIconType.value = app.iconType || 'builtin';
       els.appColor.value = app.color || '#3b82f6';
       els.appColorHex.textContent = els.appColor.value;
+      els.appNameColorCustom.checked = Boolean(app.nameColor);
+      els.appNameColor.value = app.nameColor || state.config?.grid?.nameColor || '#f8fafc';
 
       state.selectedBuiltinIcon = app.iconType === 'builtin' ? app.iconValue || 'globe' : 'globe';
       els.appIconUrl.value = app.iconType === 'url' ? app.iconValue || '' : '';
@@ -631,6 +645,8 @@
       els.appIconType.value = 'builtin';
       els.appColor.value = '#3b82f6';
       els.appColorHex.textContent = '#3b82f6';
+      els.appNameColorCustom.checked = false;
+      els.appNameColor.value = state.config?.grid?.nameColor || '#f8fafc';
       state.selectedBuiltinIcon = 'globe';
       state.uploadedIconUrl = '';
       els.appIconUploadStatus.textContent = '';
@@ -707,6 +723,9 @@
     els.settingShowBookmarkIcons.checked = vis.bookmarkIcons;
     els.settingShowBookmarkGlass.checked = vis.bookmarkGlass;
     els.settingShowBookmarkIconFrame.checked = vis.bookmarkIconFrame;
+    const globalNameColor = cfg.grid?.nameColor || '#f8fafc';
+    els.settingNameColor.value = globalNameColor;
+    els.settingNameColorHex.textContent = globalNameColor;
 
     const layout = getLayout(cfg);
     els.settingDesktopCols.value = String(layout.desktopCols);
@@ -1026,6 +1045,11 @@
       els.appColorHex.textContent = els.appColor.value;
       updateAppPreview();
     });
+    els.appNameColor.addEventListener('input', () => {
+      els.appNameColorCustom.checked = true;
+      updateAppPreview();
+    });
+    els.appNameColorCustom.addEventListener('change', updateAppPreview);
 
     els.builtinIconGrid.addEventListener('click', (e) => {
       const item = e.target.closest('.builtin-icon-item');
@@ -1163,6 +1187,11 @@
       els.mobileBgOverlayVal.textContent = `${els.settingMobileBgOverlay.value}%`;
     });
 
+    els.settingNameColor.addEventListener('input', () => {
+      els.settingNameColorHex.textContent = els.settingNameColor.value;
+      document.documentElement.style.setProperty('--name-color', els.settingNameColor.value);
+    });
+
     els.settingsForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const bgType = els.settingBgType.value;
@@ -1220,6 +1249,7 @@
       state.config.grid = {
         ...(state.config.grid || {}),
         showLabels: els.settingShowDesc.checked,
+        nameColor: els.settingNameColor.value,
       };
       state.currentPage = 1;
       state.bmCurrentPage = 1;
@@ -1236,13 +1266,13 @@
 
     // Export / Import
     els.exportConfigBtn.addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(state.config, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
+      a.href = '/api/export';
       a.download = `nas-nav-config-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      showToast('正在导出配置');
     });
 
     els.importConfigFile.addEventListener('change', async (e) => {

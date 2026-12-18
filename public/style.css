@@ -838,21 +838,102 @@ dialog::backdrop {
   text-align: center;
 }
 
-/* Floating Mini Controls (when topbar is hidden) */
+/* Bookmark Bar */
+.bookmark-section {
+  margin-block-start: 0.15rem;
+}
+
+.hide-bookmarks .bookmark-section {
+  display: none;
+}
+
+.bookmark-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.bookmark-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.38rem 0.85rem;
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 500;
+  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.bookmark-item:hover {
+  transform: translateY(-1px);
+  background: var(--glass-bg-hover);
+  border-color: var(--glass-border-hover);
+}
+
+.hide-card-glass .bookmark-item {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.bookmark-icon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+  flex-shrink: 0;
+}
+
+.bookmark-icon svg,
+.bookmark-icon img {
+  inline-size: 16px;
+  block-size: 16px;
+  object-fit: contain;
+  display: block;
+}
+
+.hide-bookmark-icons .bookmark-icon {
+  display: none;
+}
+
+.bookmark-add-btn {
+  border-style: dashed;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.bookmark-add-btn:hover {
+  color: var(--text-primary);
+}
+
+/* Floating Mini Controls (hidden by default; shown on hover or swipe when Topbar is hidden) */
 .floating-controls {
   position: fixed;
-  inset-block-end: max(1rem, env(safe-area-inset-bottom, 0px));
-  inset-inline-end: max(1rem, env(safe-area-inset-right, 0px));
+  inset-block-end: max(0.25rem, env(safe-area-inset-bottom, 0px));
+  inset-inline-end: max(0.25rem, env(safe-area-inset-right, 0px));
+  padding: 12px;
   display: flex;
   align-items: center;
   gap: 0.4rem;
   z-index: 40;
-  opacity: 0.55;
-  transition: opacity 0.2s ease;
+  opacity: 0;
+  transition: opacity 0.22s ease;
 }
 
 .floating-controls:hover,
-.floating-controls:focus-within {
+.floating-controls:focus-within,
+.floating-controls.revealed {
   opacity: 1;
 }
 

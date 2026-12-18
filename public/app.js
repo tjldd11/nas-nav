@@ -31,11 +31,30 @@
     prevPageBtn: document.getElementById('prevPageBtn'),
     nextPageBtn: document.getElementById('nextPageBtn'),
     pageIndicator: document.getElementById('pageIndicator'),
+    bookmarkSection: document.getElementById('bookmarkSection'),
+    bookmarkBar: document.getElementById('bookmarkBar'),
     floatingControls: document.getElementById('floatingControls'),
     floatingModeBtn: document.getElementById('floatingModeBtn'),
     floatingSettingsBtn: document.getElementById('floatingSettingsBtn'),
     cardContextMenu: document.getElementById('cardContextMenu'),
     toast: document.getElementById('toast'),
+
+    // Bookmark Dialog
+    bookmarkDialog: document.getElementById('bookmarkDialog'),
+    bookmarkDialogTitle: document.getElementById('bookmarkDialogTitle'),
+    bookmarkForm: document.getElementById('bookmarkForm'),
+    bmId: document.getElementById('bmId'),
+    bmName: document.getElementById('bmName'),
+    bmLanUrl: document.getElementById('bmLanUrl'),
+    bmWanUrl: document.getElementById('bmWanUrl'),
+    bmIconType: document.getElementById('bmIconType'),
+    bmIconBuiltinGroup: document.getElementById('bmIconBuiltinGroup'),
+    bmBuiltinIcon: document.getElementById('bmBuiltinIcon'),
+    bmIconUrlGroup: document.getElementById('bmIconUrlGroup'),
+    bmIconUrl: document.getElementById('bmIconUrl'),
+    bmIconEmojiGroup: document.getElementById('bmIconEmojiGroup'),
+    bmIconEmoji: document.getElementById('bmIconEmoji'),
+    deleteBookmarkBtn: document.getElementById('deleteBookmarkBtn'),
 
     // App Dialog
     appDialog: document.getElementById('appDialog'),
@@ -90,6 +109,8 @@
     settingShowIcon: document.getElementById('settingShowIcon'),
     settingShowName: document.getElementById('settingShowName'),
     settingShowDesc: document.getElementById('settingShowDesc'),
+    settingShowBookmarks: document.getElementById('settingShowBookmarks'),
+    settingShowBookmarkIcons: document.getElementById('settingShowBookmarkIcons'),
     settingDesktopCols: document.getElementById('settingDesktopCols'),
     settingDesktopRows: document.getElementById('settingDesktopRows'),
     settingMobileCols: document.getElementById('settingMobileCols'),
@@ -237,6 +258,8 @@
       icon: v.icon !== false,
       name: v.name !== false,
       desc: v.desc !== undefined ? v.desc !== false : legacyShowLabels,
+      bookmarks: v.bookmarks !== false,
+      bookmarkIcons: v.bookmarkIcons !== false,
     };
   }
 
@@ -262,11 +285,13 @@
     els.appShell.classList.toggle('hide-icon', !vis.icon);
     els.appShell.classList.toggle('hide-name', !vis.name);
     els.appShell.classList.toggle('hide-desc', !vis.desc);
+    els.appShell.classList.toggle('hide-bookmarks', !vis.bookmarks);
+    els.appShell.classList.toggle('hide-bookmark-icons', !vis.bookmarkIcons);
 
     els.floatingControls.hidden = vis.topbar;
     if (!vis.topbar) {
       const eff = getEffectiveMode();
-      els.floatingModeBtn.textContent = eff === 'lan' ? '内网' : '公网';
+      els.floatingModeBtn.textContent = state.modePref === 'auto' ? `AUTO(${eff.toUpperCase()})` : eff.toUpperCase();
     }
 
     if (layout.desktopCols === 0) {
@@ -276,6 +301,27 @@
       document.documentElement.style.setProperty('--desktop-cols', String(layout.desktopCols));
     }
     document.documentElement.style.setProperty('--mobile-cols', String(layout.mobileCols));
+  }
+
+  function renderBookmarks() {
+    const bms = state.config?.bookmarks || [];
+    const itemsHtml = bms
+      .map((bm) => {
+        const { url } = resolveAppLink(bm);
+        return `
+          <a class="bookmark-item" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" data-bm-id="${escapeHtml(bm.id)}">
+            <span class="bookmark-icon" aria-hidden="true">${renderIconHtml(bm)}</span>
+            <span class="bookmark-name">${escapeHtml(bm.name)}</span>
+          </a>
+        `;
+      })
+      .join('');
+
+    const addBtnHtml = state.isEditing || bms.length === 0
+      ? `<button type="button" id="addBookmarkBtn" class="bookmark-item bookmark-add-btn">+ 书签</button>`
+      : '';
+
+    els.bookmarkBar.innerHTML = itemsHtml + addBtnHtml;
   }
 
   function paginateApps(apps) {
@@ -339,6 +385,7 @@
     applyVisibilityAndLayout();
     renderModeButtons();
     renderCategories();
+    renderBookmarks();
 
     els.appGrid.classList.toggle('is-editing', state.isEditing);
     els.editModeBtn.setAttribute('aria-pressed', String(state.isEditing));
@@ -578,6 +625,8 @@
     els.settingShowIcon.checked = vis.icon;
     els.settingShowName.checked = vis.name;
     els.settingShowDesc.checked = vis.desc;
+    els.settingShowBookmarks.checked = vis.bookmarks;
+    els.settingShowBookmarkIcons.checked = vis.bookmarkIcons;
 
     const layout = getLayout(cfg);
     els.settingDesktopCols.value = String(layout.desktopCols);
@@ -784,7 +833,129 @@
       localStorage.setItem(MODE_STORAGE_KEY, next);
       renderGrid();
       const eff = getEffectiveMode();
-      showToast(`已切换为${eff === 'lan' ? '内网 (LAN)' : '公网 (WAN)'}访问`);
+      showToast(`Switched to ${eff.toUpperCase()}`);
+    });
+
+    // Reveal floating controls on mobile touch/swipe and auto-hide after 3s
+    let floatHideTimer = null;
+    const revealFloatingControls = () => {
+      els.floatingControls.classList.add('revealed');
+      clearTimeout(floatHideTimer);
+      floatHideTimer = setTimeout(() => {
+        els.floatingControls.classList.remove('revealed');
+      }, 3000);
+    };
+    ['touchstart', 'touchmove', 'pointerenter'].forEach((evt) => {
+      els.floatingControls.addEventListener(evt, revealFloatingControls, { passive: true });
+    });
+
+    // Bookmark Dialog helpers & handlers
+    function updateBmIconVisibility() {
+      const type = els.bmIconType.value;
+      els.bmIconBuiltinGroup.hidden = type !== 'builtin';
+      els.bmIconUrlGroup.hidden = type !== 'url';
+      els.bmIconEmojiGroup.hidden = type !== 'emoji';
+    }
+
+    function openBookmarkDialog(bm = null) {
+      els.bmBuiltinIcon.innerHTML = Object.entries(window.NAS_ICONS)
+        .map(([k, v]) => `<option value="${k}">${escapeHtml(v.label)}</option>`)
+        .join('');
+
+      if (bm) {
+        els.bookmarkDialogTitle.textContent = '编辑书签';
+        els.bmId.value = bm.id;
+        els.bmName.value = bm.name || '';
+        els.bmLanUrl.value = bm.lanUrl || '';
+        els.bmWanUrl.value = bm.wanUrl || '';
+        els.bmIconType.value = bm.iconType || 'builtin';
+        els.bmBuiltinIcon.value = bm.iconType === 'builtin' ? bm.iconValue || 'globe' : 'globe';
+        els.bmIconUrl.value = bm.iconType === 'url' ? bm.iconValue || '' : '';
+        els.bmIconEmoji.value = bm.iconType === 'emoji' ? bm.iconValue || '' : '';
+        els.deleteBookmarkBtn.hidden = false;
+      } else {
+        els.bookmarkDialogTitle.textContent = '添加书签';
+        els.bookmarkForm.reset();
+        els.bmId.value = '';
+        els.bmIconType.value = 'builtin';
+        els.bmBuiltinIcon.value = 'globe';
+        els.deleteBookmarkBtn.hidden = true;
+      }
+      updateBmIconVisibility();
+      els.bookmarkDialog.showModal();
+    }
+
+    els.bmIconType.addEventListener('change', updateBmIconVisibility);
+
+    els.bookmarkBar.addEventListener('click', (e) => {
+      if (e.target.closest('#addBookmarkBtn')) {
+        openBookmarkDialog(null);
+        return;
+      }
+      const item = e.target.closest('.bookmark-item[data-bm-id]');
+      if (!item) return;
+      if (state.isEditing) {
+        e.preventDefault();
+        const bm = (state.config.bookmarks || []).find((b) => b.id === item.dataset.bmId);
+        if (bm) openBookmarkDialog(bm);
+      }
+    });
+
+    els.bookmarkBar.addEventListener('contextmenu', (e) => {
+      const item = e.target.closest('.bookmark-item[data-bm-id]');
+      if (!item) return;
+      e.preventDefault();
+      const bm = (state.config.bookmarks || []).find((b) => b.id === item.dataset.bmId);
+      if (bm) openBookmarkDialog(bm);
+    });
+
+    els.deleteBookmarkBtn.addEventListener('click', async () => {
+      const id = els.bmId.value;
+      if (!id) return;
+      state.config.bookmarks = (state.config.bookmarks || []).filter((b) => b.id !== id);
+      try {
+        await saveConfig();
+        els.bookmarkDialog.close();
+        renderBookmarks();
+        showToast('书签已删除');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    els.bookmarkForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const iconType = els.bmIconType.value;
+      let iconValue = 'globe';
+      if (iconType === 'builtin') iconValue = els.bmBuiltinIcon.value;
+      else if (iconType === 'url') iconValue = els.bmIconUrl.value.trim();
+      else if (iconType === 'emoji') iconValue = els.bmIconEmoji.value.trim() || '🔖';
+
+      const draft = {
+        id: els.bmId.value || `bm-${Date.now()}`,
+        name: els.bmName.value.trim(),
+        lanUrl: els.bmLanUrl.value.trim(),
+        wanUrl: els.bmWanUrl.value.trim(),
+        iconType,
+        iconValue,
+      };
+      if (!draft.lanUrl && !draft.wanUrl) {
+        showToast('请至少填写内网或公网地址之一');
+        return;
+      }
+      if (!Array.isArray(state.config.bookmarks)) state.config.bookmarks = [];
+      const idx = state.config.bookmarks.findIndex((b) => b.id === els.bmId.value);
+      if (idx >= 0) state.config.bookmarks[idx] = draft;
+      else state.config.bookmarks.push(draft);
+
+      try {
+        await saveConfig();
+        els.bookmarkDialog.close();
+        renderBookmarks();
+        showToast('书签已保存');
+      } catch (err) {
+        showToast(err.message);
+      }
     });
 
     els.prevPageBtn.addEventListener('click', () => {
@@ -972,6 +1143,8 @@
         icon: els.settingShowIcon.checked,
         name: els.settingShowName.checked,
         desc: els.settingShowDesc.checked,
+        bookmarks: els.settingShowBookmarks.checked,
+        bookmarkIcons: els.settingShowBookmarkIcons.checked,
       };
       state.config.layout = {
         desktopCols: Number(els.settingDesktopCols.value),

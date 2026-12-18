@@ -49,12 +49,16 @@
       <span id="pageIndicator" class="page-indicator">1 / 1</span>
       <button type="button" id="nextPageBtn" class="btn btn-ghost btn-sm" aria-label="下一页">下一页 ›</button>
     </div>
+
+    <section id="bookmarkSection" class="bookmark-section" aria-label="书签栏">
+      <div id="bookmarkBar" class="bookmark-bar"></div>
+    </section>
   </div>
 
-  <!-- Floating Mini Controls (visible when Topbar is hidden) -->
+  <!-- Floating Mini Controls (visible on hover/swipe when Topbar is hidden) -->
   <div id="floatingControls" class="floating-controls" hidden>
-    <button type="button" id="floatingModeBtn" class="floating-btn" title="切换内网/公网">内网</button>
-    <button type="button" id="floatingSettingsBtn" class="floating-btn" aria-label="主页设置" title="主页设置">
+    <button type="button" id="floatingModeBtn" class="floating-btn" title="Switch LAN / WAN / AUTO" aria-label="Switch network mode">LAN</button>
+    <button type="button" id="floatingSettingsBtn" class="floating-btn" aria-label="Settings" title="Settings">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <circle cx="12" cy="12" r="3"></circle>
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
@@ -262,6 +266,8 @@
           <label class="check-label"><input id="settingShowIcon" type="checkbox" checked><span>应用图标</span></label>
           <label class="check-label"><input id="settingShowName" type="checkbox" checked><span>应用名称</span></label>
           <label class="check-label"><input id="settingShowDesc" type="checkbox" checked><span>描述与角标</span></label>
+          <label class="check-label"><input id="settingShowBookmarks" type="checkbox" checked><span>书签栏</span></label>
+          <label class="check-label"><input id="settingShowBookmarkIcons" type="checkbox" checked><span>书签图标</span></label>
         </div>
       </div>
 
@@ -333,6 +339,65 @@
         <div class="dialog-actions-right">
           <button type="button" class="btn btn-ghost" data-close-dialog="settingsDialog">取消</button>
           <button type="submit" class="btn btn-primary">保存设置</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add / Edit Bookmark Dialog -->
+  <dialog id="bookmarkDialog" class="modal-dialog" closedby="any" aria-labelledby="bookmarkDialogTitle">
+    <div class="dialog-header">
+      <h1 id="bookmarkDialogTitle">添加书签</h1>
+      <button type="button" class="btn-close" data-close-dialog="bookmarkDialog" aria-label="关闭">&times;</button>
+    </div>
+
+    <form id="bookmarkForm" class="dialog-form">
+      <input type="hidden" id="bmId">
+
+      <label class="field">
+        <span>书签名称 *</span>
+        <input id="bmName" type="text" required placeholder="例如：GitHub" maxlength="30" autofocus>
+      </label>
+
+      <div class="form-row two-col">
+        <label class="field">
+          <span>内网地址 (LAN)</span>
+          <input id="bmLanUrl" type="url" placeholder="http://192.168.1.1">
+        </label>
+        <label class="field">
+          <span>公网地址 (WAN)</span>
+          <input id="bmWanUrl" type="url" placeholder="https://github.com">
+        </label>
+      </div>
+
+      <div class="form-row two-col">
+        <label class="field">
+          <span>图标来源</span>
+          <select id="bmIconType">
+            <option value="builtin">内置图标</option>
+            <option value="url">图片链接</option>
+            <option value="emoji">Emoji / 文字</option>
+          </select>
+        </label>
+        <label id="bmIconBuiltinGroup" class="field">
+          <span>选择内置图标</span>
+          <select id="bmBuiltinIcon"></select>
+        </label>
+        <label id="bmIconUrlGroup" class="field" hidden>
+          <span>图标 URL</span>
+          <input id="bmIconUrl" type="url" placeholder="https://example.com/favicon.ico">
+        </label>
+        <label id="bmIconEmojiGroup" class="field" hidden>
+          <span>Emoji / 字符</span>
+          <input id="bmIconEmoji" type="text" placeholder="🔖" maxlength="4">
+        </label>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" id="deleteBookmarkBtn" class="btn btn-danger" hidden>删除</button>
+        <div class="dialog-actions-right">
+          <button type="button" class="btn btn-ghost" data-close-dialog="bookmarkDialog">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
         </div>
       </div>
     </form>

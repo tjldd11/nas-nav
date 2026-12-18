@@ -60,6 +60,8 @@ function getDefaultConfig() {
       icon: true,
       name: true,
       desc: true,
+      bookmarks: true,
+      bookmarkIcons: true,
     },
     layout: {
       desktopCols: 6,
@@ -145,6 +147,24 @@ function getDefaultConfig() {
         color: '#68bc71',
         tileSize: '1x1',
         iconSize: 'md',
+      },
+    ],
+    bookmarks: [
+      {
+        id: 'bm-github',
+        name: 'GitHub',
+        lanUrl: 'https://github.com',
+        wanUrl: 'https://github.com',
+        iconType: 'builtin',
+        iconValue: 'terminal',
+      },
+      {
+        id: 'bm-unraid-forum',
+        name: 'Unraid Docs',
+        lanUrl: 'https://docs.unraid.net',
+        wanUrl: 'https://docs.unraid.net',
+        iconType: 'builtin',
+        iconValue: 'unraid',
       },
     ],
   };

@@ -826,10 +826,48 @@ dialog::backdrop {
 
 .bookmark-grid {
   grid-template-columns: repeat(var(--bm-desktop-cols, 6), minmax(0, 1fr));
+  grid-auto-rows: 40px;
+  gap: 10px;
 }
 
 .bookmark-grid.grid-desktop-auto {
   grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+}
+
+.bookmark-grid .app-card {
+  border-radius: 11px;
+}
+
+.bookmark-grid .app-card-link {
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: start;
+  padding: 0 0.65rem;
+  gap: 0.48rem;
+  min-block-size: 36px;
+}
+
+.hide-bookmark-names .bookmark-grid .app-card-link {
+  justify-content: center;
+}
+
+.bookmark-grid .app-card.icon-sm .app-icon-wrap { inline-size: 20px; block-size: 20px; border-radius: 6px; }
+.bookmark-grid .app-card.icon-md .app-icon-wrap { inline-size: 24px; block-size: 24px; border-radius: 7px; }
+.bookmark-grid .app-card.icon-lg .app-icon-wrap { inline-size: 28px; block-size: 28px; border-radius: 8px; }
+.bookmark-grid .app-card.icon-xl .app-icon-wrap { inline-size: 32px; block-size: 32px; border-radius: 9px; }
+.bookmark-grid .app-icon-emoji { font-size: 1rem; }
+.bookmark-grid .app-title { font-size: 0.82rem; }
+.bookmark-grid .app-card:not(.tile-2x2) .app-desc { display: none; }
+
+.bookmark-grid .card-edit-bar {
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+}
+
+.bookmark-grid .mini-btn {
+  font-size: 0.68rem;
+  padding: 2px 5px;
+  min-block-size: 22px;
 }
 
 .hide-bookmarks .bookmark-section {
@@ -1056,6 +1094,8 @@ dialog::backdrop {
   .bookmark-grid,
   .bookmark-grid.grid-desktop-auto {
     grid-template-columns: repeat(var(--bm-mobile-cols, 3), minmax(0, 1fr));
+    grid-auto-rows: 36px;
+    gap: 8px;
   }
 
   .app-card.tile-2x1 {
@@ -1075,6 +1115,11 @@ dialog::backdrop {
   .app-card.icon-md .app-icon-wrap { inline-size: 42px; block-size: 42px; }
   .app-card.icon-lg .app-icon-wrap { inline-size: 52px; block-size: 52px; }
   .app-card.icon-xl .app-icon-wrap { inline-size: 62px; block-size: 62px; }
+
+  .bookmark-grid .app-card.icon-sm .app-icon-wrap { inline-size: 18px; block-size: 18px; }
+  .bookmark-grid .app-card.icon-md .app-icon-wrap { inline-size: 22px; block-size: 22px; }
+  .bookmark-grid .app-card.icon-lg .app-icon-wrap { inline-size: 25px; block-size: 25px; }
+  .bookmark-grid .app-card.icon-xl .app-icon-wrap { inline-size: 28px; block-size: 28px; }
 
   .form-row.two-col {
     grid-template-columns: 1fr;
